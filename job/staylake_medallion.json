@@ -1,0 +1,73 @@
+{
+    "email_notifications":  {
+                                "no_alert_for_skipped_runs":  false
+                            },
+    "format":  "MULTI_TASK",
+    "max_concurrent_runs":  1,
+    "name":  "staylake_medallion",
+    "performance_target":  "STANDARD",
+    "queue":  {
+                  "enabled":  true
+              },
+    "tasks":  [
+                  {
+                      "disabled":  false,
+                      "email_notifications":  {
+
+                                              },
+                      "notebook_task":  {
+                                            "notebook_path":  "/Workspace/Users/<tu-usuario>/staylake-malaga/notebooks/02_bronze",
+                                            "source":  "WORKSPACE"
+                                        },
+                      "run_if":  "ALL_SUCCESS",
+                      "task_key":  "bronze",
+                      "timeout_seconds":  0,
+                      "webhook_notifications":  {
+
+                                                }
+                  },
+                  {
+                      "depends_on":  [
+                                         {
+                                             "task_key":  "bronze"
+                                         }
+                                     ],
+                      "disabled":  false,
+                      "email_notifications":  {
+
+                                              },
+                      "notebook_task":  {
+                                            "notebook_path":  "/Workspace/Users/<tu-usuario>/staylake-malaga/notebooks/03_silver",
+                                            "source":  "WORKSPACE"
+                                        },
+                      "run_if":  "ALL_SUCCESS",
+                      "task_key":  "silver",
+                      "timeout_seconds":  0,
+                      "webhook_notifications":  {
+
+                                                }
+                  },
+                  {
+                      "depends_on":  [
+                                         {
+                                             "task_key":  "silver"
+                                         }
+                                     ],
+                      "disabled":  false,
+                      "email_notifications":  {
+
+                                              },
+                      "notebook_task":  {
+                                            "notebook_path":  "/Workspace/Users/<tu-usuario>/staylake-malaga/notebooks/04_gold",
+                                            "source":  "WORKSPACE"
+                                        },
+                      "run_if":  "ALL_SUCCESS",
+                      "task_key":  "gold",
+                      "timeout_seconds":  0
+                  }
+              ],
+    "timeout_seconds":  0,
+    "webhook_notifications":  {
+
+                              }
+}
