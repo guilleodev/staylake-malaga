@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>StayLake Málaga · Mapa 3D y modelo de precio del alojamiento turístico</title>
+  <meta name="description" content="Mapa 3D interactivo de los alojamientos de Airbnb en Málaga, coloreados por precio, y una calculadora que usa un modelo Random Forest entrenado en Databricks con datos reales de Inside Airbnb.">
+  <meta name="theme-color" content="#070b14">
+  <meta name="color-scheme" content="dark">
+  <meta name="author" content="GuilleODEV">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="StayLake Málaga">
+  <meta property="og:title" content="StayLake Málaga · Mapa 3D y modelo de precio">
+  <meta property="og:description" content="8.395 alojamientos de Airbnb en 3D, coloreados por precio, y un modelo de Machine Learning hecho con Databricks que estima cuánto vale una noche en cada distrito.">
+  <meta property="og:image" content="assets/portada.png">
+  <meta property="og:image:width" content="2400">
+  <meta property="og:image:height" content="1350">
+  <meta property="og:image:alt" content="Maqueta 3D del centro de Málaga con los edificios coloreados por el precio de los alojamientos">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="StayLake Málaga · Mapa 3D y modelo de precio">
+  <meta name="twitter:description" content="Alojamiento turístico de Málaga en 3D con datos reales de Inside Airbnb y un modelo de precio hecho con Databricks.">
+  <meta name="twitter:image" content="assets/portada.png">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14'/%3E%3Crect x='14' y='30' width='8' height='20' rx='2' fill='%232aa7d8'/%3E%3Crect x='28' y='18' width='8' height='32' rx='2' fill='%234fe3c1'/%3E%3Crect x='42' y='24' width='8' height='26' rx='2' fill='%23ff8a5b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <!-- Descargas en paralelo desde el primer momento (sin esperar a que arranque el JS) -->
+  <link rel="preload" href="data/alojamientos.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/predicciones.json" as="fetch" crossorigin>
+  <link rel="preload" href="https://tiles.openfreemap.org/styles/positron" as="fetch" crossorigin>
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/mapa.js">
+  <link rel="modulepreload" href="js/calculadora.js">
+  <link rel="modulepreload" href="js/util.js">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#panel">Saltar al panel de filtros</a>
+
+  <!-- Mapa a pantalla completa -->
+  <div id="mapa" role="region" aria-label="Mapa 3D de Málaga con los alojamientos de Airbnb coloreados por precio"></div>
+  <canvas id="insignias" class="insignias" aria-hidden="true"></canvas>
+  <div class="velo" aria-hidden="true"></div>
+
+  <!-- Pantalla de bienvenida -->
+  <div id="bienvenida" class="bienvenida" role="status" aria-live="polite">
+    <div class="bienvenida-caja">
+      <div class="ruta mono">~/projects/staylake-malaga</div>
+      <div class="bienvenida-titulo">StayLake<br>Málaga</div>
+      <div class="bienvenida-progreso" aria-hidden="true"><span id="progreso-barra"></span></div>
+      <div id="bienvenida-estado" class="bienvenida-estado">Cargando alojamientos…</div>
+    </div>
+  </div>
+
+  <!-- Sin WebGL -->
+  <div id="sin-webgl" class="sin-webgl" hidden>
+    <div class="sin-webgl-texto">
+      <h2>Tu navegador no puede mostrar el mapa 3D</h2>
+      <p>Este mapa necesita <strong>WebGL</strong>, que está desactivado o no disponible en este dispositivo. Prueba con un navegador actualizado (Chrome, Edge, Firefox o Safari) o activa la aceleración por hardware.</p>
+      <p>Mientras tanto, puedes ver el proyecto en el <a href="https://github.com/guilleodev/staylake-malaga">repositorio de GitHub</a>.</p>
+      <img src="assets/portada.png" alt="Portada del proyecto: maqueta 3D de Málaga con los edificios coloreados por precio" width="2400" height="1350">
+    </div>
+  </div>
+
+  <!-- Cabecera -->
+  <header class="cabecera">
+    <a class="ruta mono" href="https://github.com/guilleodev/staylake-malaga" target="_blank" rel="noopener">~/projects/staylake-malaga</a>
+    <h1 class="titulo">StayLake <span>Málaga</span></h1>
+    <p class="subtitulo">Alojamiento turístico en 3D y un modelo que estima su precio.</p>
+  </header>
+
+  <!-- Esquina superior derecha: fuentes y "Cómo funciona" -->
+  <nav class="esquina" aria-label="Fuentes y tecnología">
+    <a class="marca-item" href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener" aria-label="Datos de Inside Airbnb">
+      <svg class="icono-airbnb" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.001 18.275c-1.353-1.697-2.148-3.184-2.413-4.457-.263-1.027-.16-1.848.291-2.465.477-.71 1.188-1.056 2.121-1.056s1.643.345 2.12 1.063c.446.61.558 1.432.286 2.465-.291 1.298-1.085 2.785-2.412 4.458zm9.601 1.14c-.185 1.246-1.034 2.28-2.2 2.783-2.253.98-4.483-.583-6.392-2.704 3.157-3.951 3.74-7.028 2.385-9.018-.795-1.14-1.933-1.695-3.394-1.695-2.944 0-4.563 2.49-3.927 5.382.37 1.565 1.352 3.343 2.917 5.332-.98 1.085-1.91 1.856-2.732 2.333-.636.344-1.245.558-1.828.609-2.679.399-4.778-2.2-3.825-4.88.132-.345.395-.98.845-1.961l.025-.053c1.464-3.178 3.242-6.79 5.285-10.795l.053-.132.58-1.116c.45-.822.635-1.19 1.351-1.643.346-.21.77-.315 1.246-.315.954 0 1.698.558 2.016 1.007.158.239.345.557.582.953l.558 1.089.08.159c2.041 4.004 3.821 7.608 5.279 10.794l.026.025.533 1.22.318.764c.243.613.294 1.222.213 1.858zm1.22-2.39c-.186-.583-.505-1.271-.9-2.094v-.03c-1.889-4.006-3.642-7.608-5.307-10.844l-.111-.163C15.317 1.461 14.468 0 12.001 0c-2.44 0-3.476 1.695-4.535 3.898l-.081.16c-1.669 3.236-3.421 6.843-5.303 10.847v.053l-.559 1.22c-.21.504-.317.768-.345.847C-.172 20.74 2.611 24 5.98 24c.027 0 .132 0 .265-.027h.372c1.75-.213 3.554-1.325 5.384-3.317 1.829 1.989 3.635 3.104 5.382 3.317h.372c.133.027.239.027.265.027 3.37.003 6.152-3.261 4.802-6.975z"/></svg>
+      <span>Inside Airbnb</span>
+    </a>
+    <a class="marca-item" href="https://www.databricks.com/" target="_blank" rel="noopener" aria-label="Hecho con Databricks">
+      <svg class="icono-databricks" viewBox="0 0 24 24" aria-hidden="true"><path d="M.95 14.184L12 20.403l9.919-5.55v2.21L12 22.662l-10.484-5.96-.565.308v.77L12 24l11.05-6.218v-4.317l-.515-.309L12 19.118l-9.867-5.653v-2.21L12 16.805l11.05-6.218V6.32l-.515-.308L12 11.974 2.647 6.681 12 1.388l7.76 4.368.668-.411v-.566L12 0 .95 6.27v.72L12 13.207l9.919-5.55v2.26L12 15.52 1.516 9.56l-.565.308Z"/></svg>
+      <span>Databricks</span>
+    </a>
+    <button id="como-boton" class="enlace-como" type="button" aria-expanded="false" aria-controls="como">Cómo funciona</button>
+  </nav>
+
+  <!-- Cómo funciona: panel lateral a toda altura -->
+  <div class="como-fondo" data-cerrar-como hidden></div>
+  <section id="como" class="como" role="dialog" aria-modal="false" aria-labelledby="como-titulo" aria-hidden="true">
+    <button type="button" class="cerrar" data-cerrar-como aria-label="Cerrar «Cómo funciona»">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div id="como-cuerpo" class="como-cuerpo">
+      <span class="mono sobretitulo">cómo funciona</span>
+      <h2 id="como-titulo">De un CSV a un modelo de precio</h2>
+
+      <ol class="medallion">
+        <li class="bronze"><b>Bronze</b><span>Los CSV de Inside Airbnb, tal como llegan, guardados en Delta Lake.</span></li>
+        <li class="silver"><b>Silver</b><span>Tipos correctos, precios limpios y columnas útiles.</span></li>
+        <li class="gold"><b>Gold</b><span>Tablas listas para el dashboard, Genie y el modelo.</span></li>
+      </ol>
+
+      <h3>El modelo</h3>
+      <p>Un <b>Random Forest</b> (scikit-learn, seguido con MLflow y registrado en Unity Catalog como <span class="mono">@champion</span>) predice el precio por noche publicado.</p>
+      <div class="barras-error" role="img" aria-label="Error medio: 49,50 euros con el modelo frente a 79,56 euros prediciendo siempre la mediana">
+        <div class="barra-error"><span>Modelo</span><b>49,50 €</b><i style="--w:62.2%"></i></div>
+        <div class="barra-error base"><span>Predecir siempre la mediana</span><b>79,56 €</b><i style="--w:100%"></i></div>
+      </div>
+      <p class="nota">Error absoluto medio en datos de prueba: un 38 % menos que una regla fija.</p>
+
+      <h3>Asunciones de la calculadora</h3>
+      <ul class="lista">
+        <li><b>Camas</b> = máx(dormitorios, ⌈personas / 2⌉).</li>
+        <li><b>Noches mínimas</b> = la mediana del dataset.</li>
+        <li><b>Ubicación</b> = el centro del distrito elegido.</li>
+        <li><b>Precio precalculado</b> con el modelo champion del Registry para las 23.760 combinaciones. No es una llamada en vivo al endpoint.</li>
+      </ul>
+
+      <h3>Los datos</h3>
+      <ul class="lista">
+        <li>Publicación de Inside Airbnb del 28/09/2026: 9.505 anuncios, 8.478 con precio.</li>
+        <li>Se muestran los <b>8.395 con precio ≤ 1.000 €</b>, como en el modelo (hay precios absurdos de hasta 110.700 €).</li>
+        <li>El precio es el publicado para unas fechas concretas, no lo que se paga.</li>
+        <li>Inside Airbnb desplaza cada punto unos 150 m: la <b>ubicación es aproximada</b>.</li>
+        <li>Solo se colorean los edificios donde cae algún anuncio (mediana si hay varios); el resto se queda en gris.</li>
+      </ul>
+
+      <p class="como-enlaces">
+        <a href="https://github.com/guilleodev/staylake-malaga" target="_blank" rel="noopener">Repositorio →</a>
+        <a href="https://guilleodev.netlify.app/" target="_blank" rel="noopener">Portfolio →</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Panel principal -->
+  <aside id="panel" class="panel" aria-label="Panel de exploración y calculadora" tabindex="-1">
+    <button class="panel-asa" type="button" aria-expanded="false" aria-controls="panel" aria-label="Expandir panel">
+      <span aria-hidden="true"></span>
+    </button>
+    <div class="pestanas" role="tablist" aria-label="Secciones del panel">
+      <button role="tab" id="tab-explorar" aria-controls="sec-explorar" aria-selected="true" tabindex="0">Explorar</button>
+      <button role="tab" id="tab-calculadora" aria-controls="sec-calculadora" aria-selected="false" tabindex="-1">¿Cuánto vale mi vivienda?</button>
+    </div>
+
+    <div class="panel-scroll">
+      <!-- EXPLORAR -->
+      <section id="sec-explorar" role="tabpanel" aria-labelledby="tab-explorar" class="seccion">
+        <div class="cifras">
+          <div class="cifra">
+            <span class="cifra-valor" id="kpi-total" aria-live="polite">—</span>
+            <span class="cifra-etiqueta">anuncios</span>
+          </div>
+          <div class="cifra">
+            <span class="cifra-valor" id="kpi-mediana" aria-live="polite">—</span>
+            <span class="cifra-etiqueta">mediana por noche</span>
+          </div>
+        </div>
+        <p class="en-pantalla"><span class="punto-vivo" aria-hidden="true"></span><span id="kpi-pantalla">—</span> en pantalla</p>
+
+        <form id="filtros" class="filtros" onsubmit="return false">
+          <div class="filtros-cabecera">
+            <span class="mono sobretitulo-filtros">filtros</span>
+            <button type="button" id="f-reset" class="boton-reset" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+              Restablecer
+            </button>
+          </div>
+
+          <div class="campo">
+            <label for="f-distrito" class="etiqueta">Distrito</label>
+            <div class="select">
+              <select id="f-distrito"><option value="">Todos los distritos</option></select>
+            </div>
+          </div>
+
+          <fieldset class="campo">
+            <legend class="etiqueta">Tipo</legend>
+            <div class="conmutadores" id="f-tipos"></div>
+          </fieldset>
+
+          <fieldset class="campo">
+            <legend class="etiqueta">Precio por noche <output id="f-precio-texto"></output></legend>
+            <div class="rango">
+              <canvas id="histograma" width="640" height="112" aria-hidden="true"></canvas>
+              <div class="rango-pistas">
+                <div class="rango-relleno" id="rango-relleno"></div>
+                <input type="range" id="f-min" min="0" max="100" step="1" value="0" aria-label="Precio mínimo">
+                <input type="range" id="f-max" min="0" max="100" step="1" value="100" aria-label="Precio máximo">
+              </div>
+            </div>
+          </fieldset>
+
+        </form>
+
+        <p class="nota-datos">Cada punto es un anuncio con precio ≤ 1.000 €. Ubicación aproximada (±150 m).</p>
+      </section>
+
+      <!-- CALCULADORA -->
+      <section id="sec-calculadora" role="tabpanel" aria-labelledby="tab-calculadora" class="seccion" hidden>
+        <p class="intro-calc">Describe una vivienda y mira el precio por noche que predice <b>el modelo</b>, frente a los anuncios reales parecidos.</p>
+        <form id="calc" class="calc" novalidate>
+          <div class="campo">
+            <label for="c-distrito" class="etiqueta">Distrito</label>
+            <div class="select"><select id="c-distrito"></select></div>
+          </div>
+
+          <fieldset class="campo">
+            <legend class="etiqueta">Tipo</legend>
+            <div class="opciones" id="c-tipo"></div>
+          </fieldset>
+
+          <div class="pasos">
+            <div class="paso" data-campo="capacidad">
+              <label for="c-capacidad" class="etiqueta">Personas</label>
+              <div class="paso-control">
+                <button type="button" data-delta="-1" aria-label="Una persona menos">−</button>
+                <input id="c-capacidad" type="number" inputmode="numeric" min="1" max="8" value="4">
+                <button type="button" data-delta="1" aria-label="Una persona más">+</button>
+              </div>
+            </div>
+            <div class="paso" data-campo="dormitorios">
+              <label for="c-dormitorios" class="etiqueta">Dormitorios</label>
+              <div class="paso-control">
+                <button type="button" data-delta="-1" aria-label="Un dormitorio menos">−</button>
+                <input id="c-dormitorios" type="number" inputmode="numeric" min="1" max="5" value="2">
+                <button type="button" data-delta="1" aria-label="Un dormitorio más">+</button>
+              </div>
+            </div>
+            <div class="paso" data-campo="banos">
+              <label for="c-banos" class="etiqueta">Baños</label>
+              <div class="paso-control">
+                <button type="button" data-delta="-1" aria-label="Un baño menos">−</button>
+                <input id="c-banos" type="number" inputmode="numeric" min="1" max="3" value="1">
+                <button type="button" data-delta="1" aria-label="Un baño más">+</button>
+              </div>
+            </div>
+          </div>
+
+          <fieldset class="campo">
+            <legend class="etiqueta">Puntuación media</legend>
+            <div class="opciones" id="c-puntuacion"></div>
+          </fieldset>
+
+          <div class="campo interruptor-campo">
+            <span class="etiqueta" id="c-superhost-et">Superhost</span>
+            <button type="button" id="c-superhost" class="interruptor" role="switch" aria-checked="false" aria-labelledby="c-superhost-et">
+              <span class="interruptor-bola" aria-hidden="true"></span>
+              <span class="interruptor-texto" aria-hidden="true">No</span>
+            </button>
+          </div>
+
+          <div id="c-avisos" class="avisos" role="alert" aria-live="assertive"></div>
+
+          <button type="submit" class="boton-principal">Calcular precio</button>
+        </form>
+
+        <div id="resultado" class="resultado" hidden aria-live="polite">
+          <span class="resultado-etiqueta">Precio estimado por noche</span>
+          <div class="resultado-precio"><span id="r-precio">0</span><small>€</small></div>
+          <p class="resultado-rango">Rango orientativo <b id="r-rango"></b> · error medio ±49,50 €</p>
+          <div class="comparacion">
+            <div class="comparacion-cabecera">
+              <span class="etiqueta">Frente a anuncios parecidos</span>
+              <span id="r-n"></span>
+            </div>
+            <div class="tira" id="r-tira" role="img"></div>
+            <p id="r-texto" class="comparacion-texto"></p>
+            <p id="r-criterio" class="nota"></p>
+          </div>
+          <button type="button" id="r-limpiar" class="enlace">Quitar resaltado del mapa</button>
+        </div>
+      </section>
+
+      <!-- Solo en móvil: firma y créditos al final de la hoja -->
+      <div class="panel-pie-movil">
+        <a class="firma firma-pequena" href="https://guilleodev.netlify.app/" target="_blank" rel="noopener" aria-label="GuilleODEV, portfolio"><img src="assets/logo-guilleodev.png" alt="GuilleODEV" width="1062" height="238"></a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Barra inferior: vuelo y leyenda -->
+  <div class="inferior">
+    <div class="acciones">
+      <button type="button" id="b-vuelo" class="boton-vuelo" aria-pressed="false" aria-label="Vuelo por Málaga">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <span>Vuelo por Málaga</span>
+      </button>
+      <button type="button" id="b-inicio" class="boton-icono" aria-label="Volver a la vista general">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7 M3 4v5h5"/></svg>
+      </button>
+    </div>
+    <div class="leyenda" role="group" aria-label="Leyenda: precio por noche, de 60 euros o menos en azul a 280 euros o más en naranja. Pasa por un tramo para resaltarlo o haz clic para filtrarlo.">
+      <span id="leyenda-tramo" class="leyenda-tramo" aria-live="polite" hidden></span>
+      <div class="leyenda-caja">
+        <div class="leyenda-barra" aria-hidden="true"></div>
+        <div id="leyenda-zonas" class="leyenda-zonas"></div>
+      </div>
+      <div class="leyenda-marcas" aria-hidden="true"><span>≤60</span><span>100</span><span>140</span><span>190</span><span>280+ €</span></div>
+      <span class="leyenda-titulo">precio por noche</span>
+    </div>
+  </div>
+
+  <!-- Rótulo del vuelo -->
+  <div id="rotulo" class="rotulo" aria-live="polite" hidden></div>
+
+  <!-- Firma -->
+  <a class="firma" href="https://guilleodev.netlify.app/" target="_blank" rel="noopener" aria-label="GuilleODEV, portfolio"><img src="assets/logo-guilleodev.png" alt="GuilleODEV" width="1062" height="238"></a>
+
+  <!-- Créditos y atribuciones -->
+  <footer class="creditos">
+    <span>Datos: <a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb</a>, publicación 28/09/2026, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span>
+    <span>Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a></span>
+    <span class="descargo">Proyecto independiente, no afiliado a Airbnb ni a Inside Airbnb; los logotipos pertenecen a sus propietarios.</span>
+    <a href="https://github.com/guilleodev/staylake-malaga" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+
+  <!-- Tarjeta flotante (hover) y ficha (clic) -->
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <div id="ficha" class="ficha" role="dialog" aria-label="Alojamiento seleccionado" hidden></div>
+
+  <noscript><div class="sin-webgl"><div class="sin-webgl-texto"><h2>Activa JavaScript</h2><p>El mapa 3D de StayLake Málaga necesita JavaScript.</p></div></div></noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
