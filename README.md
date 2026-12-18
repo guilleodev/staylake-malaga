@@ -1,13 +1,11 @@
 <p align="center">
-  <a href="docs/memoria.md">
-    <img src="docs/img/portada.png" alt="StayLake Málaga: maqueta de Málaga con mar, relieve y los alojamientos como edificios, con datos de Inside Airbnb" width="100%">
-  </a>
+  <img src="docs/img/staylake-demo.gif" alt="Recorrido por la web de StayLake Málaga: maqueta 3D de la ciudad con 8.395 alojamientos como columnas coloreadas por precio, zoom hasta los logos de Airbnb y la calculadora de precio con el modelo" width="100%">
 </p>
 
 <h1 align="center">StayLake Málaga: Data Platform</h1>
 
 <p align="center">
-  Un proyecto de datos que va de un CSV a un modelo de precio servido y un asistente que responde en español.
+  De un CSV a un modelo de precio servido, un asistente que responde en español y una maqueta 3D de Málaga para verlo todo.
 </p>
 
 <p align="center">
@@ -21,7 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/memoria.md"><b>Memoria del proyecto</b></a> ·
+  <a href="#la-web-3d"><b>La web 3D</b></a> ·
+  <a href="docs/memoria.md">Memoria del proyecto</a> ·
   <a href="notebooks/">Notebooks</a> ·
   <a href="docs/genie_instrucciones.md">Genie</a> ·
   <a href="https://guilleodev.netlify.app/">Portfolio</a>
@@ -43,6 +42,27 @@ Los datos son la publicación de Málaga de [Inside Airbnb](https://insideairbnb
 | 🤖 **Modelo de precio** | Regresión lineal frente a Random Forest, con seguimiento en MLflow |
 | 🚀 **Model Serving** | El modelo registrado en Unity Catalog y publicado en un endpoint |
 | 💬 **Genie** | Preguntas en lenguaje natural sobre las tablas Gold |
+| 🗺️ **Web 3D** | Escaparate visual: los alojamientos en 3D y una calculadora con el modelo |
+
+## La web 3D
+
+La carpeta [`web/`](web/) es un escaparate para ver el resultado de forma clara y atractiva. Es una web estática, sin servidor ni backend:
+
+- **Mapa 3D de Málaga** con los 8.395 alojamientos como columnas coloreadas por precio, filtros por distrito, tipo y precio, y un vuelo guiado por la ciudad.
+- **Calculadora «¿Cuánto vale mi vivienda?»**: eliges distrito, tipo, personas, dormitorios, baños y puntuación, y muestra el precio que estima el modelo frente a los anuncios reales parecidos.
+- **«Cómo funciona»**: el esquema de la arquitectura en Databricks, con una captura real de cada pieza.
+
+Los datos salen de las tablas Gold, y los precios de la calculadora están **precalculados con el modelo `@champion`** para las 23.760 combinaciones posibles, así que no se llama al endpoint en vivo. Hecha con JavaScript, [MapLibre GL](https://maplibre.org/) y mapa base de [OpenFreeMap](https://openfreemap.org/).
+
+> Databricks está pensado para datos masivos y aquí se usan solo unos miles de anuncios, a propósito: es un proyecto **ilustrativo y académico** para aprender la plataforma. El trabajo está en Databricks; la web solo lo enseña.
+
+Para verla en local, desde la raíz del repositorio:
+
+```bash
+python -m http.server 8080 --directory web
+```
+
+y abrir <http://localhost:8080>.
 
 ## Arquitectura
 
@@ -57,6 +77,8 @@ flowchart LR
     G --> H["MLflow"]
     H --> I["Modelo en Unity Catalog<br/>staylake.ml.precio_alojamiento"]
     I --> J["Endpoint de Model Serving"]
+    D --> W["Web 3D<br/>mapa y calculadora"]
+    I -. "precios precalculados" .-> W
     K["Lakeflow Job<br/>staylake_medallion"] -. "reconstruye" .-> B
     K -.-> C
     K -.-> D
@@ -122,6 +144,7 @@ Un espacio de Genie sobre las dos tablas Gold, con instrucciones en español: us
 - **Tres capas Medallion** en Unity Catalog, con trazabilidad del archivo de origen.
 - **Un modelo que mejora la referencia** de 79,56 € a 49,50 € de error medio, registrado, versionado y servido.
 - **Decisiones razonadas y documentadas**: mediana en lugar de media, corte de precios fijado mirando la distribución, y sin fuga de datos.
+- **Una web 3D** que enseña el resultado: 8.395 alojamientos en el mapa y una calculadora con el modelo, sin servidor.
 - **Limitaciones declaradas**: el precio es el anunciado, la disponibilidad no es ocupación, y el modelo solo cubre hasta 1.000 € por noche.
 - **Todo dentro de Databricks Free Edition**, sin pagar nada.
 
@@ -161,7 +184,8 @@ El proyecto no está pensado para instalarse, pero puede reproducirse en Databri
 ```
 ├── notebooks/   cuadernos de Databricks con sus resultados (exploración, Bronze, Silver, Gold y ML)
 ├── job/         definición del Job
-├── docs/        memoria del proyecto, instrucciones de Genie e imagen de portada
+├── web/         la web 3D (mapa, calculadora y «Cómo funciona»)
+├── docs/        memoria del proyecto, instrucciones de Genie, portada y GIF de la web
 └── capturas/    capturas del dashboard, Job, MLflow, modelo, endpoint y Genie
 ```
 
@@ -172,6 +196,8 @@ Repositorio público para consulta: todos los derechos reservados, véase [LICEN
 Datos: [Inside Airbnb](https://insideairbnb.com/), publicados bajo licencia CC BY 4.0. Este proyecto transforma los datos originales y no está afiliado a Inside Airbnb ni a Airbnb. Los logotipos de Airbnb y Databricks que aparecen en la portada y en las insignias son solo una referencia a la fuente de los datos y a la plataforma utilizada, y pertenecen a sus propietarios.
 
 Imagen de portada: edificios, costa y calles de © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (licencia ODbL); elevación de [Open-Meteo](https://open-meteo.com/) (modelo Copernicus DEM); iconos de [Simple Icons](https://simpleicons.org/). Los precios de los marcadores son medianas reales del entorno, no de un edificio concreto.
+
+Mapa de la web: © OpenStreetMap contributors, [OpenFreeMap](https://openfreemap.org/) y © [OpenMapTiles](https://www.openmaptiles.org/), dibujado con [MapLibre GL](https://maplibre.org/).
 
 ---
 
