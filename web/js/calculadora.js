@@ -285,16 +285,19 @@ export function iniciarCalculadora({ modelo, alojs, alCalcular, alLimpiar }) {
     }
   }
 
-  document.getElementById('r-limpiar').addEventListener('click', () => {
+  function limpiar() {
+    cancelAnimationFrame(animacion);
     alLimpiar();
     resultado.hidden = true;
     avisos.innerHTML = '';
     calculado = false;
     precioMostrado = 0;
-  });
+  }
+  document.getElementById('r-limpiar').addEventListener('click', limpiar);
 
   // Rellena la calculadora con un anuncio real (desde la ficha).
   return {
+    limpiar,
     rellenarDesde(a) {
       if (modelo.ejes.distrito.includes(a.d)) selDistrito.value = a.d;
       const tipo = modelo.ejes.tipo_alojamiento.includes(a.t) ? a.t : 'Entire home/apt';

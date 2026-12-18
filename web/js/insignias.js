@@ -208,7 +208,7 @@ export function crearInsignias(map, lienzo, lista, tejado) {
   const crece = (t) => (t >= 1 ? 1 : 0.55 + 0.45 * (1 - (1 - t) ** 3) + 0.12 * Math.sin(t * Math.PI)); // con un pequeño sobrepaso
 
   // Píldora con la punta de la flecha en (x, yPunta). "pequeno" añade una línea de texto pequeña encima del precio.
-  function pildora(x, yPunta, { texto, pequeno = null, color = ROJO_AIRBNB, fuente = 14, s = 1, alfa = 1 }) {
+  function pildora(x, yPunta, { texto, pequeno = null, color = ROJO_AIRBNB, fuente = 14, s = 1, alfa = 1, dato = null }) {
     ctx.save();
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
@@ -221,6 +221,8 @@ export function crearInsignias(map, lienzo, lista, tejado) {
     }
     const h = pequeno ? fuente + fp + 14 : fuente + 12;
     const flecha = 6;
+    // Las etiquetas de la calculadora se pueden pulsar: se guarda su rectángulo en pantalla.
+    if (dato != null && alfa > 0.5) golpes.push({ x0: x - (w / 2) * s, x1: x + (w / 2) * s, y0: yPunta - (flecha + h) * s, y1: yPunta, dato });
     ctx.translate(x, yPunta); // se escala desde la punta de la flecha
     ctx.scale(s, s);
     ctx.translate(0, -(flecha + h / 2));
@@ -261,6 +263,15 @@ export function crearInsignias(map, lienzo, lista, tejado) {
 
   // ---- Calculadora: "TU VIVIENDA" (precio del modelo) y los comparables más cercanos, con su precio sobre la punta.
   let etiq = null; // { tuyo: {mlon, mlat, p}, comps: [anuncios], t0 }
+  let golpes = []; // rectángulos pulsables de las etiquetas dibujadas en el último fotograma
+  /** Qué etiqueta de la calculadora hay bajo el punto: 'tuyo', un anuncio, o null. */
+  function golpe(pt) {
+    for (let k = golpes.length - 1; k >= 0; k--) {
+      const g = golpes[k];
+      if (pt.x >= g.x0 - 3 && pt.x <= g.x1 + 3 && pt.y >= g.y0 - 3 && pt.y <= g.y1 + 3) return g.dato;
+    }
+    return null;
+  }
   function etiquetasCalc(e) {
     etiq = e ? { ...e, t0: performance.now() } : null;
     map.triggerRepaint();
@@ -268,6 +279,7 @@ export function crearInsignias(map, lienzo, lista, tejado) {
   // Píxeles por metro en el centro de la pantalla (referencia de la perspectiva).
   const refPx = (z) => (512 * 2 ** z) / (M_POR_GRADO * Math.cos((map.getCenter().lat * Math.PI) / 180));
   function dibujarEtiquetasCalc(ahora, z) {
+    golpes = [];
     if (!etiq) return false;
     let animando = false;
     if (z >= 14.6) {
@@ -283,7 +295,7 @@ export function crearInsignias(map, lienzo, lista, tejado) {
         const q = punto(a, 3, 0, alt);
         const esc = Math.max(0.55, Math.min(1.3, Math.hypot(q.x - p.x, q.y - p.y) / 3 / ref));
         const yLogo = z >= ZOOM_APARECE ? p.y - SOBRE_PUNTA * esc - (sprite.lado * esc) / 2 : p.y; // por encima del logo
-        pildora(p.x, yLogo - 3, { texto: eur(a.p), fuente: 12, s: crece(Math.min(1, t)), alfa: Math.min(1, t * 2.2) });
+        pildora(p.x, yLogo - 3, { texto: eur(a.p), fuente: 12, s: crece(Math.min(1, t)), alfa: Math.min(1, t * 2.2), dato: a });
       });
     }
     const u = etiq.tuyo;
@@ -312,7 +324,7 @@ export function crearInsignias(map, lienzo, lista, tejado) {
         ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-        pildora(p.x, yPunta, { texto: eur(u.p), pequeno: 'TU VIVIENDA', color: ORO, fuente: 17, s: crece(tt), alfa: Math.min(1, tt * 2.2) });
+        pildora(p.x, yPunta, { texto: eur(u.p), pequeno: 'TU VIVIENDA', color: ORO, fuente: 17, s: crece(tt), alfa: Math.min(1, tt * 2.2), dato: 'tuyo' });
       }
     }
     return animando;
@@ -381,5 +393,5 @@ export function crearInsignias(map, lienzo, lista, tejado) {
   }
 
   map.on('render', dibujar);
-  return { dibujar, hover, seleccion, etiquetasCalc, ola: (g) => (olaG = g) };
+  return { dibujar, hover, seleccion, etiquetasCalc, golpe, ola: (g) => (olaG = g) };
 }

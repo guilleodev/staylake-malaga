@@ -82,7 +82,7 @@
       <svg class="icono-databricks" viewBox="0 0 24 24" aria-hidden="true"><path d="M.95 14.184L12 20.403l9.919-5.55v2.21L12 22.662l-10.484-5.96-.565.308v.77L12 24l11.05-6.218v-4.317l-.515-.309L12 19.118l-9.867-5.653v-2.21L12 16.805l11.05-6.218V6.32l-.515-.308L12 11.974 2.647 6.681 12 1.388l7.76 4.368.668-.411v-.566L12 0 .95 6.27v.72L12 13.207l9.919-5.55v2.26L12 15.52 1.516 9.56l-.565.308Z"/></svg>
       <span>Databricks</span>
     </a>
-    <button id="como-boton" class="enlace-como" type="button" aria-expanded="false" aria-controls="como">Cómo funciona</button>
+    <button id="como-boton" class="enlace-como" type="button" data-abrir-como aria-expanded="false" aria-controls="como">Cómo funciona</button>
   </nav>
 
   <!-- Cómo funciona: panel lateral a toda altura -->
@@ -95,12 +95,52 @@
       <span class="mono sobretitulo">cómo funciona</span>
       <h2 id="como-titulo">De un CSV a un modelo de precio</h2>
 
-      <ol class="medallion">
-        <li class="bronze"><b>Bronze</b><span>Los CSV de Inside Airbnb, tal como llegan, guardados en Delta Lake.</span></li>
-        <li class="silver"><b>Silver</b><span>Tipos correctos, precios limpios y columnas útiles.</span></li>
-        <li class="gold"><b>Gold</b><span>Tablas listas para el dashboard, Genie y el modelo.</span></li>
-      </ol>
+      <p class="arq-intro">Todo el proceso vive en <b class="dbx">Databricks Free Edition</b>. Toca cada pieza del esquema para ver qué hice allí y la captura real.</p>
 
+      <!-- Esquema de arquitectura: cada nodo (data-nodo) abre su ficha debajo; las partículas las añade js/arquitectura.js -->
+      <div class="arq">
+        <svg id="arq-svg" viewBox="0 0 480 536" role="group" aria-label="Arquitectura del proyecto en Databricks">
+          <!-- Marco de Unity Catalog alrededor del volumen y las capas -->
+          <rect class="marco" x="4" y="72" width="472" height="160" rx="14"/>
+          <text class="marco-texto" x="18" y="220">UNITY CATALOG · staylake</text>
+
+          <!-- Aristas (las recorren las partículas) -->
+          <path class="arista" d="M240 54 V64 H66 V124"/>
+          <path class="arista" d="M116 152 H132"/>
+          <path class="arista" d="M232 152 H248"/>
+          <path class="arista" d="M348 152 H364"/>
+          <path class="arista" d="M414 180 V256 H84 V280"/>
+          <path class="arista" d="M414 180 V256 H240 V280"/>
+          <path class="arista" d="M414 180 V256 H396 V280"/>
+          <path class="arista" d="M396 336 V376"/>
+          <path class="arista" d="M396 432 V472"/>
+          <path class="arista discontinua" d="M328 404 H116 V472"/>
+          <text class="arista-texto" x="222" y="396" text-anchor="middle">23.760 precios precalculados</text>
+
+          <!-- El Job orquesta bronze → silver → gold -->
+          <path class="tick" d="M182 110 V124 M298 110 V124 M414 110 V124"/>
+
+          <!-- Nodos -->
+          <g class="nodo" data-nodo="fuente" style="--acc:#ff5a5f" transform="translate(160 8)"><rect width="160" height="46" rx="10"/><rect class="n-barra" x="0" y="11" width="3" height="24" rx="1.5"/><text class="n-tit" x="14" y="20">Inside Airbnb</text><text class="n-sub" x="14" y="36">listings + calendar (CSV)</text></g>
+          <g class="nodo" data-nodo="job" style="--acc:#ff3621" transform="translate(132 86)"><rect width="332" height="24" rx="8"/><text class="n-sub n-job" x="166" y="16" text-anchor="middle">Lakeflow Job · staylake_medallion</text></g>
+          <g class="nodo" data-nodo="volumen" style="--acc:#8592ab" transform="translate(16 124)"><rect width="100" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">Volume</text><text class="n-sub" x="12" y="41">CSV originales</text></g>
+          <g class="nodo" data-nodo="bronze" style="--acc:#e09a5b" transform="translate(132 124)"><rect width="100" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">Bronze</text><text class="n-sub" x="12" y="41">tal como llegan</text></g>
+          <g class="nodo" data-nodo="silver" style="--acc:#c8d3e3" transform="translate(248 124)"><rect width="100" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">Silver</text><text class="n-sub" x="12" y="41">tipos y limpieza</text></g>
+          <g class="nodo" data-nodo="gold" style="--acc:#f6c453" transform="translate(364 124)"><rect width="100" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">Gold</text><text class="n-sub" x="12" y="41">listo para usar</text></g>
+          <g class="nodo" data-nodo="dashboard" style="--acc:#2aa7d8" transform="translate(16 280)"><rect width="136" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">AI/BI Dashboard</text><text class="n-sub" x="12" y="41">mercado de Málaga</text></g>
+          <g class="nodo" data-nodo="genie" style="--acc:#a78bfa" transform="translate(172 280)"><rect width="136" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">Genie</text><text class="n-sub" x="12" y="41">preguntas en español</text></g>
+          <g class="nodo" data-nodo="mlflow" style="--acc:#4fe3c1" transform="translate(328 280)"><rect width="136" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">MLflow</text><text class="n-sub" x="12" y="41">lineal vs Random Forest</text></g>
+          <g class="nodo" data-nodo="registry" style="--acc:#4fe3c1" transform="translate(328 376)"><rect width="136" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">Model Registry</text><text class="n-sub" x="12" y="41">v1 · @champion</text></g>
+          <g class="nodo" data-nodo="serving" style="--acc:#4fe3c1" transform="translate(328 472)"><rect width="136" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">Model Serving</text><text class="n-sub" x="12" y="41">precio-alojamiento</text></g>
+          <g class="nodo" data-nodo="web" style="--acc:#f6c453" transform="translate(16 472)"><rect width="200" height="56" rx="10"/><rect class="n-barra" x="0" y="14" width="3" height="28" rx="1.5"/><text class="n-tit" x="12" y="24">Esta web</text><text class="n-sub" x="12" y="41">mapa 3D y calculadora</text></g>
+        </svg>
+
+        <!-- Ficha del nodo elegido: la rellena js/arquitectura.js -->
+        <div id="arq-detalle" class="arq-detalle" aria-live="polite"></div>
+      </div>
+
+      <div class="como-resto">
+      <section class="bloque">
       <h3>El modelo</h3>
       <p>Un <b>Random Forest</b> (scikit-learn, seguido con MLflow y registrado en Unity Catalog como <span class="mono">@champion</span>) predice el precio por noche publicado.</p>
       <div class="barras-error" role="img" aria-label="Error medio: 49,50 euros con el modelo frente a 79,56 euros prediciendo siempre la mediana">
@@ -109,6 +149,9 @@
       </div>
       <p class="nota">Error absoluto medio en datos de prueba: un 38 % menos que una regla fija.</p>
 
+      </section>
+
+      <section class="bloque">
       <h3>Asunciones de la calculadora</h3>
       <ul class="lista">
         <li><b>Camas</b> = máx(dormitorios, ⌈personas / 2⌉).</li>
@@ -117,6 +160,9 @@
         <li><b>Precio precalculado</b> con el modelo champion del Registry para las 23.760 combinaciones. No es una llamada en vivo al endpoint.</li>
       </ul>
 
+      </section>
+
+      <section class="bloque">
       <h3>Los datos</h3>
       <ul class="lista">
         <li>Publicación de Inside Airbnb del 28/09/2026: 9.505 anuncios, 8.478 con precio.</li>
@@ -125,6 +171,14 @@
         <li>Inside Airbnb desplaza cada punto unos 150 m: la <b>ubicación es aproximada</b>.</li>
         <li>Solo se colorean los edificios donde cae algún anuncio (mediana si hay varios); el resto se queda en gris.</li>
       </ul>
+      </section>
+      </div>
+
+      <aside class="aviso-proyecto" aria-label="Sobre este proyecto">
+        <b>Un proyecto ilustrativo y académico</b>
+        <p>Databricks está hecho para datos masivos: millones de filas en Parquet y Delta. Aquí uso solo unos miles de anuncios, a propósito: es una prueba sencilla para aprender la plataforma, no un caso real de big data.</p>
+        <p>El trabajo está en Databricks, de la ingesta al modelo. Esta web es solo el escaparate visual para mostrarlo.</p>
+      </aside>
 
       <p class="como-enlaces">
         <a href="https://github.com/guilleodev/staylake-malaga" target="_blank" rel="noopener">Repositorio →</a>
@@ -279,11 +333,30 @@
     </div>
   </aside>
 
+  <!-- Aviso sobre el mapa mientras hay un cálculo resaltado: explica los colores y permite salir -->
+  <div id="aviso-calc" class="aviso-calc" role="status" hidden>
+    <div class="ac-texto">
+      <b class="ac-titulo">Tu estimación frente al mercado real</b>
+      <span class="ac-fila"><i class="ac-punto ac-oro"></i>Tu vivienda: el precio que estima el modelo</span>
+      <span class="ac-fila"><i class="ac-punto ac-rosa"></i><span><span id="ac-n">0</span> anuncios reales parecidos <small id="ac-donde"></small></span></span>
+      <span class="ac-fila"><i class="ac-punto ac-gris"></i>El resto de anuncios, en gris</span>
+      <span class="ac-ayuda">Toca una etiqueta o una columna para ver el anuncio.</span>
+    </div>
+    <button type="button" id="ac-salir" class="ac-salir">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      Ver todo el mapa
+    </button>
+  </div>
+
   <!-- Barra inferior: vuelo y leyenda -->
   <div class="inferior">
     <div class="acciones">
+      <button type="button" id="b-como" class="boton-como" data-abrir-como aria-expanded="false" aria-controls="como">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6v4H4zM14 6h6v4h-6zM9 14h6v4H9zM7 10v2h10v-2M12 12v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Cómo funciona</span>
+      </button>
       <button type="button" id="b-vuelo" class="boton-vuelo" aria-pressed="false" aria-label="Vuelo por Málaga">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></svg>
         <span>Vuelo por Málaga</span>
       </button>
       <button type="button" id="b-inicio" class="boton-icono" aria-label="Volver a la vista general">
@@ -322,6 +395,15 @@
   <noscript><div class="sin-webgl"><div class="sin-webgl-texto"><h2>Activa JavaScript</h2><p>El mapa 3D de StayLake Málaga necesita JavaScript.</p></div></div></noscript>
 
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+  <!-- Visor de capturas a tamaño completo -->
+  <dialog id="visor" class="visor" aria-label="Captura de Databricks">
+    <button type="button" class="cerrar" data-cerrar-visor aria-label="Cerrar captura">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <figure><img id="visor-img" alt=""><figcaption id="visor-pie"></figcaption></figure>
+  </dialog>
+
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/arquitectura.js"></script>
 </body>
 </html>

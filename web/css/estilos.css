@@ -110,16 +110,22 @@ svg { display: block; }
 .icono-airbnb { fill: var(--airbnb); }
 .icono-databricks { fill: var(--databricks); }
 .enlace-como {
-  color: var(--texto); font-weight: 700; padding-bottom: 2px;
-  background: linear-gradient(var(--oro), var(--oro)) left bottom / 100% 1.5px no-repeat;
-  transition: color .2s;
+  color: var(--oro); font-weight: 700; padding: 8px 16px; border-radius: 999px;
+  border: 1.5px solid var(--oro); background: rgba(246, 196, 83, 0.1);
+  animation: aro-como 2.6s ease-out infinite;
+  transition: color .2s, background .2s;
 }
-.enlace-como:hover { color: var(--oro); }
+.enlace-como:hover { color: #0a0f1c; background: var(--oro); }
+/* Brillo que respira, sin cambiar de tamaño */
+@keyframes aro-como {
+  0%, 100% { box-shadow: 0 0 6px 0 rgba(246, 196, 83, 0.12); }
+  50% { box-shadow: 0 0 16px 0 rgba(246, 196, 83, 0.45); }
+}
 
 /* ---------- Cómo funciona: panel lateral ---------- */
 .como-fondo { position: fixed; inset: 0; z-index: 40; background: rgba(4, 7, 13, 0.45); animation: fundido .3s var(--ease); }
 .como {
-  position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(440px, 100vw);
+  position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(1080px, 100vw);
   background: linear-gradient(90deg, rgba(7, 11, 20, 0.94), rgba(7, 11, 20, 0.99) 30%);
   will-change: transform;
   transform: translateX(102%); transition: transform .5s var(--ease), visibility .5s; visibility: hidden;
@@ -137,15 +143,87 @@ svg { display: block; }
 .como h2 { margin: 6px 0 28px; font-size: 30px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
 .como h3 { margin: 32px 0 10px; font-size: 13px; font-weight: 700; color: var(--texto-2); letter-spacing: .02em; }
 .como p { margin: 8px 0; color: #c3cde0; }
-.medallion { list-style: none; margin: 0; padding: 0 0 0 18px; position: relative; display: grid; gap: 16px; }
-.medallion::before { content: ""; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 1px; background: var(--linea-2); }
-.medallion li { position: relative; display: grid; gap: 1px; }
-.medallion li::before { content: ""; position: absolute; left: -19px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.medallion li b { font-weight: 800; font-size: 15px; }
-.medallion li span { color: var(--texto-2); font-size: 13.5px; }
-.medallion .bronze { color: #e09a5b; }
-.medallion .silver { color: #c8d3e3; }
-.medallion .gold { color: var(--oro); }
+/* ---------- Esquema de arquitectura en Databricks ---------- */
+.aviso-proyecto {
+  margin: 32px 0 6px; padding: 14px 18px 4px; border-radius: 12px;
+  background: rgba(255, 54, 33, 0.06); border: 1px solid rgba(255, 54, 33, 0.28); border-left-width: 3px;
+}
+.aviso-proyecto > b { display: block; font-size: 13.5px; color: var(--texto); letter-spacing: -0.01em; }
+.aviso-proyecto p { margin: 8px 0 12px !important; font-size: 13.5px; line-height: 1.5; }
+.arq-intro { margin-top: -12px !important; }
+.arq-intro .dbx { color: var(--databricks); }
+.arq { margin-top: 18px; }
+.arq svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Marco de Unity Catalog */
+.marco { fill: rgba(255, 54, 33, 0.03); stroke: rgba(255, 54, 33, 0.38); stroke-dasharray: 3 5; }
+.marco-texto { font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; fill: rgba(255, 110, 90, 0.75); }
+
+/* Aristas y partículas */
+.arista { fill: none; stroke: var(--linea-2); stroke-width: 1.2; }
+.arista.discontinua { stroke-dasharray: 4 4; }
+.arista-texto { font-family: var(--mono); font-size: 9.5px; fill: var(--texto-3); }
+.tick { fill: none; stroke: rgba(255, 54, 33, 0.45); stroke-width: 1; stroke-dasharray: 2 3; }
+.particula { fill: var(--cian); filter: drop-shadow(0 0 3px var(--cian)); pointer-events: none; }
+
+/* Nodos: se leen como botones */
+.nodo { cursor: pointer; outline: none; --acc: var(--cian); }
+.nodo rect:first-child { fill: rgba(13, 19, 32, 0.92); stroke: var(--linea-2); stroke-width: 1; transition: stroke .2s, fill .2s; }
+.nodo .n-barra { fill: var(--acc); }
+.nodo .n-tit { font-size: 13px; font-weight: 800; fill: var(--texto); letter-spacing: -0.01em; }
+.nodo .n-sub { font-size: 10.5px; fill: var(--texto-2); }
+.nodo .n-job { font-family: var(--mono); font-size: 10.5px; fill: #ff8a75; }
+/* Invitación a pulsar: el marco queda como siempre y un destello de su color le da la vuelta (solo en piezas sin ver) */
+.borde-luz {
+  fill: none; stroke: var(--acc); stroke-width: 1.6; stroke-linecap: round; pointer-events: none;
+  stroke-dasharray: 16 84; stroke-dashoffset: 0;
+  animation: giro 4.5s linear infinite; animation-delay: var(--retardo, 0s);
+}
+@keyframes giro { to { stroke-dashoffset: -100; } }
+.nodo.visto .borde-luz, .nodo:hover .borde-luz, .nodo:focus-visible .borde-luz { display: none; }
+.nodo { transition: filter .25s; }
+.nodo .n-barra { transform-box: fill-box; transform-origin: left center; transition: transform .25s var(--ease); }
+.nodo:hover { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--acc) 65%, transparent)); }
+.nodo:hover rect:first-child { animation: none; stroke: var(--acc); stroke-width: 1.8; fill: color-mix(in srgb, var(--acc) 10%, rgba(13, 19, 32, 0.95)); }
+.nodo:hover .n-barra { transform: scaleX(2.6); }
+.nodo:hover .n-tit { fill: #fff; }
+.nodo:focus-visible rect:first-child { animation: none; stroke: var(--acc); stroke-width: 2; }
+.nodo.activo { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--acc) 55%, transparent)); }
+.nodo.activo rect:first-child { animation: none; stroke: var(--acc); stroke-width: 1.8; fill: color-mix(in srgb, var(--acc) 16%, rgba(13, 19, 32, 0.95)); }
+
+/* Panel ancho: esquema a la izquierda, ficha fija a la derecha; el resto en columnas */
+@media (min-width: 900px) {
+  .como-cuerpo { padding: 64px 52px 52px 48px; }
+  .arq { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 36px; align-items: start; }
+  .arq .arq-detalle { position: sticky; top: 28px; margin-top: 0; padding-top: 2px; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .como-resto { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; margin-top: 8px; }
+  .como-resto .bloque h3 { margin-top: 24px; }
+}
+
+/* Ficha del nodo elegido */
+.arq-detalle { --acc: var(--cian); margin-top: 18px; padding: 18px 0 0 16px; border-left: 2px solid var(--acc); animation: fundido .35s var(--ease); }
+.arq-producto { font-size: 11.5px; color: var(--acc); }
+.como h3.arq-titulo { margin: 2px 0 6px; font-size: 18px; font-weight: 800; color: var(--texto); letter-spacing: -0.01em; }
+.arq-cifras { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 14px 0 4px; }
+.arq-cifras div { display: grid; }
+.arq-cifras b { font-family: var(--mono); font-size: 18px; color: var(--texto); }
+.arq-cifras span { font-size: 12px; color: var(--texto-2); }
+.arq-capturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.miniatura { display: grid; gap: 6px; text-align: left; cursor: zoom-in; color: var(--texto-2); font-size: 11.5px; line-height: 1.35; }
+.miniatura img {
+  width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border-radius: 8px;
+  border: 1px solid var(--linea); transition: border-color .2s, transform .2s var(--ease);
+}
+.miniatura:hover img, .miniatura:focus-visible img { border-color: var(--acc); transform: translateY(-2px); }
+.miniatura:hover span { color: var(--texto); }
+
+/* Visor de capturas a pantalla completa */
+.visor { max-width: min(1400px, 94vw); max-height: 92vh; padding: 0; border: 0; background: transparent; color: var(--texto); overflow: visible; }
+.visor::backdrop { background: rgba(4, 7, 13, 0.86); backdrop-filter: blur(4px); }
+.visor figure { margin: 0; display: grid; gap: 10px; }
+.visor img { max-width: 100%; max-height: calc(92vh - 40px); border-radius: 10px; border: 1px solid var(--linea-2); display: block; margin: 0 auto; }
+.visor figcaption { text-align: center; font-size: 13px; color: var(--texto-2); }
+.visor .cerrar { top: -14px; right: -14px; background: rgba(13, 19, 32, 0.95); border: 1px solid var(--linea-2); z-index: 1; }
 .barras-error { display: grid; gap: 14px; margin: 16px 0 8px; }
 .barra-error { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; font-size: 13px; color: var(--texto-2); }
 .barra-error b { font-family: var(--mono); color: var(--texto); font-weight: 700; }
@@ -338,10 +416,17 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
 .pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .paso-control { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
 .paso-control button {
-  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  font-size: 16px; font-weight: 600; color: var(--texto-2); box-shadow: inset 0 0 0 1px var(--linea-2);
+  position: relative; width: 28px; height: 28px; border-radius: 50%; flex: none;
+  font-size: 0; /* el símbolo se dibuja con barras para que quede exactamente en el centro del círculo */
+  color: var(--texto-2); box-shadow: inset 0 0 0 1px var(--linea-2);
   transition: color .15s, box-shadow .15s, transform .1s;
 }
+.paso-control button::before, .paso-control button::after {
+  content: ''; position: absolute; left: 50%; top: 50%; background: currentColor; border-radius: 1px; transform: translate(-50%, -50%);
+}
+.paso-control button::before { width: 10px; height: 1.6px; }
+.paso-control button::after { width: 1.6px; height: 10px; }
+.paso-control button[data-delta="-1"]::after { display: none; }
 .paso-control button:hover { color: var(--texto); box-shadow: inset 0 0 0 1px var(--texto-2); }
 .paso-control button:active { transform: scale(.9); }
 .paso-control button:disabled { opacity: .25; cursor: default; }
@@ -395,6 +480,48 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
 .comparacion-texto b { color: var(--texto); }
 #r-limpiar { margin-top: 18px; }
 
+/* ---------- Aviso del cálculo resaltado ---------- */
+.aviso-calc {
+  /* Debajo de la esquina superior derecha (fuentes y «Cómo funciona»), para no taparla */
+  position: fixed; z-index: 10; top: 84px; right: var(--margen);
+  width: min(500px, calc(100vw - var(--margen) * 2 - var(--panel-ancho) - 80px));
+  display: flex; align-items: center; gap: 16px; padding: 14px 16px 14px 18px; border-radius: 16px;
+  background: rgba(7, 11, 20, 0.88); backdrop-filter: blur(10px);
+  border: 1px solid rgba(246, 196, 83, 0.45); box-shadow: 0 14px 40px -14px rgba(0, 0, 0, .9);
+  animation: fundido .35s var(--ease);
+}
+.aviso-calc[hidden] { display: none; }
+.ac-texto { display: grid; gap: 4px; flex: 1; min-width: 0; font-size: 12.5px; color: var(--texto-2); }
+.ac-titulo { color: var(--texto); font-size: 14px; letter-spacing: -0.01em; }
+.ac-fila { display: flex; align-items: center; gap: 8px; }
+.ac-fila small { color: var(--texto-3); font-size: 11.5px; }
+.ac-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.ac-oro { background: var(--oro); box-shadow: 0 0 8px var(--oro); }
+.ac-rosa { background: linear-gradient(135deg, #2563b0, #4fe3c1 45%, #ff8a5b); }
+.ac-gris { background: #4a5670; }
+.ac-ayuda { color: var(--texto-3); font-size: 11.5px; margin-top: 2px; }
+.ac-salir {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border-radius: 999px;
+  background: var(--oro); color: #0a0f1c; font-weight: 800; font-size: 13px; white-space: nowrap;
+  transition: transform .15s var(--ease), background .2s;
+}
+.ac-salir svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.ac-salir:hover { background: #ffd877; }
+.ac-salir:active { transform: scale(.97); }
+/* Con el aviso visible, la ficha del anuncio baja para no taparlo */
+.modo-calc .ficha { top: 240px; }
+@media (max-width: 820px) {
+  .modo-calc .ficha { top: 200px; }
+  .aviso-calc { top: max(80px, calc(env(safe-area-inset-top) + 68px)); left: var(--margen); right: var(--margen); width: auto; padding: 10px 12px; }
+  /* Barra fina: solo la leyenda en dos líneas cortas y el botón, para no tapar la etiqueta dorada */
+  .ac-ayuda, .ac-fila small, .ac-fila:nth-of-type(3), .ac-titulo { display: none; }
+  .aviso-calc { padding: 8px 10px 8px 12px; gap: 10px; border-radius: 14px; }
+  .ac-texto { font-size: 11.5px; gap: 3px; }
+  .ac-salir { height: 34px; font-size: 12px; padding: 0 12px 0 9px; gap: 6px; }
+  /* Con la hoja abierta el aviso sobra: el botón de quitar está dentro de ella */
+  .panel.abierto ~ .aviso-calc { opacity: 0; pointer-events: none; }
+}
+
 /* ---------- Inferior: vuelo y leyenda ---------- */
 .inferior {
   position: fixed; z-index: 9; bottom: calc(var(--pie) + 22px);
@@ -408,6 +535,16 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
   background: rgba(255, 255, 255, 0.92); color: #0a0f1c; font-weight: 700; font-size: 14px; white-space: nowrap;
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .8); transition: transform .15s var(--ease), background .2s, color .2s;
 }
+.boton-como {
+  display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 18px 0 14px; border-radius: 999px;
+  background: rgba(246, 196, 83, 0.14); color: var(--oro); border: 1.5px solid var(--oro);
+  font-weight: 700; font-size: 14px; white-space: nowrap; backdrop-filter: blur(6px);
+  animation: aro-como 2.6s ease-out infinite;
+  transition: transform .15s var(--ease), background .2s, color .2s;
+}
+.boton-como svg { width: 18px; height: 18px; }
+.boton-como:hover { background: var(--oro); color: #0a0f1c; }
+.boton-como:active { transform: scale(.97); }
 .boton-vuelo svg { width: 14px; height: 14px; fill: var(--airbnb); }
 .boton-vuelo:hover { background: #fff; }
 .boton-vuelo:active { transform: scale(.97); }
@@ -563,7 +700,8 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
   .ruta { font-size: 11px; }
   .esquina { top: max(16px, env(safe-area-inset-top)); flex-direction: column; align-items: flex-end; gap: 10px; }
   .marca-item span { display: none; }
-  .enlace-como { font-size: 12.5px; }
+  .enlace-como { font-size: 12.5px; padding: 6px 12px; }
+  .boton-como { display: none; }
 
   .panel {
     left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 82vh; height: 82dvh;

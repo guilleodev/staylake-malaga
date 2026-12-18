@@ -273,6 +273,7 @@ async function iniciar() {
     const hacer = () => {
       ultimoRepintado = performance.now();
       pintor.actualizar(listaActual());
+      map.triggerRepaint(); // asegura que el mapa se redibuja aunque no haya movimiento
     };
     const espera = inmediato ? 0 : Math.max(0, 100 - (performance.now() - ultimoRepintado));
     temporizadorEdificios = setTimeout(hacer, espera);
@@ -294,7 +295,14 @@ async function iniciar() {
   Object.keys(conteoD)
     .sort((x, y) => nombreDistrito(x).localeCompare(nombreDistrito(y), 'es'))
     .forEach((d) => selD.add(new Option(`${nombreDistrito(d)} (${num(conteoD[d])})`, d)));
+  // Si hay un cálculo resaltado en el mapa y el usuario toca un filtro, el resaltado se quita:
+  // si no, el mapa mezclaría los comparables atenuados con el filtro nuevo y se vería roto.
+  function salirDeComparables() {
+    if (modoComparables) calculadora.limpiar();
+  }
+
   selD.addEventListener('change', () => {
+    salirDeComparables();
     filtro.distrito = selD.value;
     aplicarFiltros();
     lanzarOla();
@@ -310,6 +318,7 @@ async function iniciar() {
     )
     .join('');
   $('f-tipos').addEventListener('change', (e) => {
+    salirDeComparables();
     const t = e.target.value;
     if (e.target.checked) filtro.tipos.add(t);
     else filtro.tipos.delete(t);
@@ -336,6 +345,7 @@ async function iniciar() {
   let rangoPendiente = null;
   for (const inp of [fMin, fMax]) {
     inp.addEventListener('input', () => {
+      salirDeComparables();
       leerRango(inp);
       cancelAnimationFrame(rangoPendiente);
       rangoPendiente = requestAnimationFrame(aplicarFiltros);
@@ -344,6 +354,7 @@ async function iniciar() {
   leerRango();
 
   $('f-reset').addEventListener('click', () => {
+    salirDeComparables();
     selD.value = '';
     filtro.distrito = '';
     filtro.tipos = new Set(tiposPresentes);
@@ -408,6 +419,7 @@ async function iniciar() {
   zonasLey.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tramo]');
     if (!b) return;
+    salirDeComparables();
     const [d, h] = TRAMOS[b.dataset.tramo];
     const yaFijo = b.classList.contains('activa');
     fMin.value = yaFijo ? 0 : precioASlider(d);
@@ -536,7 +548,7 @@ async function iniciar() {
         hoverId = null;
         efectos.hover(null);
         tooltip.hidden = true;
-        map.getCanvas().style.cursor = '';
+        map.getCanvas().style.cursor = efectos.golpe(e.point) ? 'pointer' : '';
         return;
       }
       if (a.i !== hoverId || tooltip.hidden) {
@@ -608,7 +620,19 @@ async function iniciar() {
     ficha.hidden = true;
   }
 
+  // Pulsar «TU VIVIENDA» lleva al resultado en el panel.
+  function irAlResultado() {
+    activarPestana('calculadora');
+    if (esMovil()) abrirHoja(true);
+    const sc = document.querySelector('.panel-scroll');
+    const res = $('resultado');
+    sc.scrollTo({ top: sc.scrollTop + res.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8, behavior: reducirMovimiento() ? 'auto' : 'smooth' });
+  }
+
   map.on('click', (e) => {
+    const g = efectos.golpe(e.point); // etiquetas de la calculadora
+    if (g === 'tuyo') return irAlResultado();
+    if (g) return seleccionar(g);
     const a = buscarEn(e.point);
     if (a) seleccionar(a);
     else deseleccionar();
@@ -750,6 +774,7 @@ async function iniciar() {
       if (como.classList.contains('abierto')) return abrirComo(false);
       pararVuelo();
       if (!ficha.hidden) deseleccionar();
+      else if (modoComparables) calculadora.limpiar();
     }
   });
 
@@ -762,6 +787,8 @@ async function iniciar() {
     for (const id of comparablesIds) estado(id, { comp: false });
     comparablesIds = [];
     efectos.etiquetasCalc(null);
+    $('aviso-calc').hidden = true;
+    document.body.classList.remove('modo-calc');
     if (!modoComparables) return;
     modoComparables = false;
     map.setPaintProperty('aloj-puntos', 'circle-color', expresionColorAloj(false));
@@ -796,18 +823,31 @@ async function iniciar() {
       comparablesActuales = comparables;
       repintarEdificios(true);
 
+      $('ac-n').textContent = num(comparables.length);
+      $('ac-donde').textContent = `en ${nombreDistrito(entrada.distrito)}`;
+      $('aviso-calc').hidden = false;
+      document.body.classList.add('modo-calc');
+
       const c = centros[entrada.distrito];
       if (!c) return;
       // Etiqueta dorada con el precio del modelo en el centro del distrito (asunción del modelo) y, sobre la punta
       // de cada columna, el precio de los comparables. Se dibujan en el canvas de insignias.js.
       // Hasta 6 comparables más cercanos al centro del distrito, con su precio.
       const kx = Math.cos((c.lat * Math.PI) / 180);
-      const cerca = comparables
-        .map((a) => ({ a, d: ((a.lon - c.lon) * kx) ** 2 + (a.lat - c.lat) ** 2 }))
-        .sort((x, y) => x.d - y.d)
-        .slice(0, 6)
-        .filter((x) => x.d > 1e-9);
-      efectos.etiquetasCalc({ tuyo: { mlon: c.lon, mlat: c.lat, p: precio, i: -1 }, comps: cerca.map((x) => x.a) });
+      // Se eligen los más cercanos al centro, pero separados entre sí y del centro (~140 m / ~120 m):
+      // así ninguna etiqueta tapa a la dorada ni a otra.
+      const aM = (a, b) => Math.hypot((a.lon - b.lon) * kx, a.lat - b.lat) * 111320;
+      const cerca = [];
+      const ordenados = comparables
+        .map((a) => ({ a, d: aM(a, c) }))
+        .sort((x, y) => x.d - y.d);
+      for (const x of ordenados) {
+        if (cerca.length >= 6) break;
+        if (x.d < 140) continue;
+        if (cerca.some((y) => aM(x.a, y) < 120)) continue;
+        cerca.push(x.a);
+      }
+      efectos.etiquetasCalc({ tuyo: { mlon: c.lon, mlat: c.lat, p: precio, i: -1 }, comps: cerca });
       if (volar) {
         pararVuelo();
         deseleccionar();
@@ -817,6 +857,7 @@ async function iniciar() {
     },
     alLimpiar: limpiarComparables,
   });
+  $('ac-salir').addEventListener('click', () => calculadora.limpiar());
 
   // -------------------------------------------------------------
   // Pestañas, hoja inferior (móvil) y "Cómo funciona"
@@ -900,20 +941,21 @@ async function iniciar() {
 
   // "Cómo funciona": panel lateral a toda altura.
   const como = $('como');
-  const comoBoton = $('como-boton');
+  const abridores = [...document.querySelectorAll('[data-abrir-como]')];
+  let ultimoAbridor = abridores[0];
   const comoFondo = document.querySelector('.como-fondo');
   function abrirComo(abrir) {
     const estaba = como.classList.contains('abierto');
     if (estaba === abrir) return;
-    comoBoton.setAttribute('aria-expanded', String(abrir));
+    abridores.forEach((b) => b.setAttribute('aria-expanded', String(abrir)));
     como.classList.toggle('abierto', abrir);
     como.setAttribute('aria-hidden', String(!abrir));
     comoFondo.hidden = !abrir;
     // El foco entra en el panel cuando ya es visible y vuelve al enlace al cerrar.
     if (abrir) setTimeout(() => como.querySelector('.cerrar').focus(), 60);
-    else comoBoton.focus();
+    else ultimoAbridor.focus();
   }
-  comoBoton.addEventListener('click', () => abrirComo(true));
+  abridores.forEach((b) => b.addEventListener('click', () => { ultimoAbridor = b; abrirComo(true); }));
   document.querySelectorAll('[data-cerrar-como]').forEach((el) => el.addEventListener('click', () => abrirComo(false)));
 
   // -------------------------------------------------------------
