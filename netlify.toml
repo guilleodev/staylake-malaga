@@ -1,0 +1,14 @@
+# Netlify publica solo la carpeta de la web: no hay build ni servidor.
+[build]
+  publish = "web"
+
+# Los datos y las capturas no cambian a menudo: que el navegador los guarde.
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
