@@ -18,14 +18,6 @@
   <img alt="Estado" src="https://img.shields.io/badge/Estado-Completado-5FD38D">
 </p>
 
-<p align="center">
-  <a href="#la-web-3d"><b>La web 3D</b></a> ·
-  <a href="docs/memoria.md">Memoria del proyecto</a> ·
-  <a href="notebooks/">Notebooks</a> ·
-  <a href="docs/genie_instrucciones.md">Genie</a> ·
-  <a href="https://guilleodev.netlify.app/">Portfolio</a>
-</p>
-
 ---
 
 Los datos son la publicación de Málaga de [Inside Airbnb](https://insideairbnb.com/get-the-data/) del 28/09/2026: **9.505 alojamientos** y **3,47 millones de días de calendario**. Sobre ellos se construye, en **Databricks Free Edition**, una plataforma completa: arquitectura Medallion, dashboard, automatización, un modelo de Machine Learning que estima el precio y un asistente de consulta en lenguaje natural. Sin servicios de pago, sin scraping y sin infraestructura externa.
@@ -46,7 +38,7 @@ Los datos son la publicación de Málaga de [Inside Airbnb](https://insideairbnb
 
 ## La web 3D
 
-La carpeta [`web/`](web/) es un escaparate para ver el resultado de forma clara y atractiva. Es una web estática, sin servidor ni backend:
+La carpeta [`web/`](web/) es un escaparate para ver el resultado de forma clara y atractiva, publicado en **[staylake-malaga.netlify.app](https://staylake-malaga.netlify.app/)**. Es una web estática, sin servidor ni backend:
 
 - **Mapa 3D de Málaga** con los 8.395 alojamientos como columnas coloreadas por precio, filtros por distrito, tipo y precio, y un vuelo guiado por la ciudad.
 - **Calculadora «¿Cuánto vale mi vivienda?»**: eliges distrito, tipo, personas, dormitorios, baños y puntuación, y muestra el precio que estima el modelo frente a los anuncios reales parecidos.
