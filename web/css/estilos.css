@@ -651,7 +651,8 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
   will-change: transform; contain: layout style;
 }
 .zona::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--cian); box-shadow: 0 0 8px var(--cian); }
-.zona.oculta { opacity: 0; }
+/* !important: MapLibre escribe opacity en línea en cada marcador. Con un cálculo en pantalla estorban a las etiquetas de precio. */
+.zona.oculta, .modo-calc .zona { opacity: 0 !important; }
 
 /* ---------- Rótulo del vuelo ---------- */
 .rotulo {
@@ -670,6 +671,8 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
   .inferior { left: calc(var(--margen) + var(--panel-ancho) + 40px); right: var(--margen); bottom: calc(var(--pie) + 70px); gap: 24px; }
   .firma img { height: 34px; }
   .creditos .descargo { display: none; }
+  /* La leyenda llega hasta el borde derecho: los botones de zoom van por encima de ella */
+  .maplibregl-ctrl-bottom-right { bottom: calc(var(--pie) + 134px); }
 }
 @media (max-width: 1100px) and (min-width: 821px) {
   :root { --margen: 24px; --panel-ancho: 310px; }
@@ -712,6 +715,9 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
     transform: translateY(calc(100% - var(--peek, 150px))); transition: transform .45s var(--ease);
   }
   .panel.abierto { transform: none; }
+  /* Media altura tras calcular; el relleno permite llegar al final con el scroll */
+  .panel.abierto.media { transform: translateY(34vh); transform: translateY(34dvh); }
+  .panel.media .panel-scroll { padding-bottom: 34vh; padding-bottom: 34dvh; }
   .panel.arrastrando { transition: none; }
   .panel-asa { display: grid; place-items: center; width: 100%; height: 28px; cursor: grab; flex: none; touch-action: none; }
   .panel-asa span { width: 40px; height: 4px; border-radius: 4px; background: var(--linea-2); }
@@ -748,6 +754,24 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
 }
 .panel-pie-movil { display: none; }
 @media (max-width: 820px) { .panel-pie-movil { display: flex; } }
+
+/* ---------- Insignia de Netlify ----------
+   La inyecta Netlify abajo a la derecha (197 × 64 px). Si está, se le deja sitio; si se quita en sus ajustes, nada de esto se aplica. */
+body:has(#nl-badge-frame) .firma:not(.firma-pequena) { bottom: 72px; }
+@media (min-width: 821px) {
+  body:has(#nl-badge-frame) .creditos { right: 197px; padding-right: 12px; gap: 14px; }
+  body:has(#nl-badge-frame) .creditos > * { flex: none; }
+  body:has(#nl-badge-frame) .creditos .descargo { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  body:has(#nl-badge-frame) .maplibregl-ctrl-bottom-right { bottom: 122px; }
+}
+@media (min-width: 821px) and (max-width: 1280px) {
+  body:has(#nl-badge-frame) .inferior { bottom: 118px; }
+  body:has(#nl-badge-frame) .maplibregl-ctrl-bottom-right { bottom: 182px; }
+}
+@media (max-width: 820px) {
+  body:has(#nl-badge-frame) { --peek: 206px; }
+  body:has(#nl-badge-frame) .panel-pie-movil { padding-bottom: 76px; }
+}
 
 /* ---------- Movimiento reducido ---------- */
 @media (prefers-reduced-motion: reduce) {

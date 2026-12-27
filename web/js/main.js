@@ -593,8 +593,7 @@ async function iniciar() {
     ficha.querySelector('.ficha-cerrar').addEventListener('click', deseleccionar);
     ficha.querySelector('[data-calcular]').addEventListener('click', () => {
       activarPestana('calculadora');
-      calculadora.rellenarDesde(a);
-      if (esMovil()) abrirHoja(true);
+      calculadora.rellenarDesde(a); // en móvil deja la hoja a media altura (ver alCalcular)
     });
     tooltip.hidden = true;
     if (volar) {
@@ -663,7 +662,7 @@ async function iniciar() {
     return { el, m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([c.lon, c.lat]).addTo(map) };
   });
   // Oculta los rótulos de zona fuera de su rango de zoom o si caen bajo un panel.
-  const paneles = ['panel', 'como', 'ficha'].map((id) => $(id)).concat([document.querySelector('.esquina'), document.querySelector('.cabecera')]);
+  const paneles = ['panel', 'como', 'ficha'].map((id) => $(id)).concat(['.esquina', '.cabecera', '.leyenda', '.acciones'].map((s) => document.querySelector(s)));
   let zonasPendiente = null;
   function actualizarZonas() {
     zonasPendiente = null;
@@ -849,6 +848,7 @@ async function iniciar() {
       }
       efectos.etiquetasCalc({ tuyo: { mlon: c.lon, mlat: c.lat, p: precio, i: -1 }, comps: cerca });
       if (volar) {
+        if (esMovil()) abrirHoja(true, true);
         pararVuelo();
         deseleccionar();
         const zoomObj = entrada.distrito === 'Centro' ? 15.6 : comparables.length > 30 ? 14.9 : 14.4;
@@ -889,8 +889,10 @@ async function iniciar() {
 
   const panel = $('panel');
   const asa = panel.querySelector('.panel-asa');
-  function abrirHoja(abrir) {
+  // media = true: la hoja se queda a media altura para ver a la vez el resultado y el mapa.
+  function abrirHoja(abrir, media = false) {
     panel.classList.toggle('abierto', abrir);
+    panel.classList.toggle('media', abrir && media);
     asa.setAttribute('aria-expanded', String(abrir));
     asa.setAttribute('aria-label', abrir ? 'Contraer panel' : 'Expandir panel');
   }
@@ -899,7 +901,7 @@ async function iniciar() {
   let arrastre = null;
   asa.addEventListener('pointerdown', (e) => {
     if (!esMovil()) return;
-    arrastre = { y0: e.clientY, abierto: panel.classList.contains('abierto'), movido: false };
+    arrastre = { y0: e.clientY, abierto: panel.classList.contains('abierto'), media: panel.classList.contains('media'), base: new DOMMatrix(getComputedStyle(panel).transform).m42, movido: false };
     asa.setPointerCapture(e.pointerId);
   });
   asa.addEventListener('pointermove', (e) => {
@@ -909,9 +911,8 @@ async function iniciar() {
     if (!arrastre.movido) return;
     panel.classList.add('arrastrando');
     const alto = panel.offsetHeight;
-    const peek = parseFloat(getComputedStyle(panel).getPropertyValue('--peek')) || 168;
-    const base = arrastre.abierto ? 0 : alto - peek;
-    const y = Math.min(alto - peek, Math.max(0, base + dy));
+    const peek = parseFloat(getComputedStyle(panel).getPropertyValue('--peek')) || 150;
+    const y = Math.min(alto - peek, Math.max(0, arrastre.base + dy));
     panel.style.transform = `translateY(${y}px)`;
   });
   asa.addEventListener('pointerup', (e) => {
@@ -920,7 +921,8 @@ async function iniciar() {
     panel.style.transform = '';
     if (arrastre.movido) {
       const dy = e.clientY - arrastre.y0;
-      abrirHoja(arrastre.abierto ? dy < 60 : dy < -60);
+      if (arrastre.media) abrirHoja(dy < 60, dy > -60); // arriba: entera; abajo: cerrada; poco: sigue a media
+      else abrirHoja(arrastre.abierto ? dy < 60 : dy < -60);
       e.preventDefault();
     }
     const movido = arrastre.movido;

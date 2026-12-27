@@ -88,7 +88,7 @@ const NODOS = {
   serving: {
     producto: 'Model Serving',
     titulo: 'Endpoint precio-alojamiento',
-    texto: 'El modelo @champion publicado como API REST en CPU, con escalado a cero para gastar la mínima cuota. Por ejemplo: una vivienda entera en Centro para 4 personas → 171,74 € por noche.',
+    texto: 'El modelo @champion publicado como API REST en CPU, con escalado a cero para gastar la mínima cuota. En la prueba, una vivienda entera en Centro para 4 personas, con 3 camas y una ubicación concreta → 171,74 € por noche. La calculadora puede dar otro precio porque asume las camas y usa el centro del distrito.',
     capturas: [
       ['endpoint_ready.png', 'El endpoint en estado Ready'],
       ['endpoint_respuesta.png', 'Una petición de prueba y su respuesta'],

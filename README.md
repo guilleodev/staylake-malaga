@@ -110,7 +110,9 @@ El entrenamiento se limita a precios de hasta 1.000 € (se descarta el 1 %) y e
 
 ## Registro y servicio del modelo
 
-El Random Forest se registró en Unity Catalog como `staylake.ml.precio_alojamiento` (versión 1, alias `champion`) y se publicó en un endpoint de Model Serving en CPU con escalado a cero. Probado con un apartamento entero de 4 personas en Centro, devuelve **171,74 € por noche**.
+El Random Forest se registró en Unity Catalog como `staylake.ml.precio_alojamiento` (versión 1, alias `champion`) y se publicó en un endpoint de Model Serving en CPU con escalado a cero. Probado con un apartamento entero en Centro (4 personas, 2 dormitorios, 3 camas, 1 baño, puntuación 4,7 y superhost), devuelve **171,74 € por noche**.
+
+> La calculadora de la web da 198,60 € para una vivienda equivalente porque no pide ni las camas ni la ubicación exacta: asume 2 camas y el centro del distrito, mientras que la petición de prueba lleva 3 camas y unas coordenadas concretas. Es el mismo modelo con entradas distintas.
 
 <table>
   <tr>

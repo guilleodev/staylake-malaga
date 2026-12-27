@@ -277,7 +277,7 @@ export function iniciarCalculadora({ modelo, alojs, alCalcular, alLimpiar }) {
     const primera = !calculado;
     calculado = true;
     alCalcular({ entrada, precio, comparables: lista, volar: volar || primera });
-    if (primera) {
+    if (primera || volar) {
       // Desplaza solo el panel (no la página) hasta el resultado.
       const sc = resultado.closest('.panel-scroll');
       const top = sc.scrollTop + resultado.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8;
