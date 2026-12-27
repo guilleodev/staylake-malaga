@@ -522,7 +522,7 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
   .panel.abierto ~ .aviso-calc { opacity: 0; pointer-events: none; }
 }
 
-/* ---------- Inferior: vuelo y leyenda ---------- */
+/* ---------- Inferior: historia y leyenda ---------- */
 .inferior {
   position: fixed; z-index: 9; bottom: calc(var(--pie) + 22px);
   left: calc(var(--margen) + var(--panel-ancho) + 64px); right: 300px;
@@ -652,19 +652,49 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
 }
 .zona::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--cian); box-shadow: 0 0 8px var(--cian); }
 /* !important: MapLibre escribe opacity en línea en cada marcador. Con un cálculo en pantalla estorban a las etiquetas de precio. */
-.zona.oculta, .modo-calc .zona { opacity: 0 !important; }
+.zona.oculta, .modo-calc .zona, .modo-historia .zona { opacity: 0 !important; }
 
-/* ---------- Rótulo del vuelo ---------- */
-.rotulo {
-  position: fixed; z-index: 12; left: 50%; top: 34px; transform: translateX(-50%);
-  text-align: center; min-width: 300px; max-width: 480px; animation: aparecer .4s var(--ease);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 1), 0 0 2px rgba(0, 0, 0, .8);
-}
-.rotulo .mono { font-size: 11px; color: var(--airbnb); letter-spacing: .12em; }
-.rotulo b { display: block; font-size: 40px; font-weight: 900; letter-spacing: -0.035em; line-height: 1.05; margin-top: 2px; }
-.rotulo span.det { font-size: 13.5px; color: #c3cde0; }
-.rotulo .barra-vuelo { height: 2px; border-radius: 2px; background: var(--linea-2); margin: 12px auto 0; width: 120px; overflow: hidden; }
-.rotulo .barra-vuelo i { display: block; height: 100%; background: var(--airbnb); width: 0; }
+/* ---------- Vuelo guiado: ocupa el sitio del panel ---------- */
+.historia { position: fixed; z-index: 12; left: var(--margen); top: 222px; width: var(--panel-ancho); animation: aparecer .4s var(--ease); }
+.modo-historia .panel { visibility: hidden; opacity: 0; }
+.h-tramos { display: flex; gap: 6px; margin-bottom: 14px; }
+.h-tramos button { flex: 1; padding: 10px 0; }
+.h-tramos i { display: block; height: 3px; border-radius: 3px; background: linear-gradient(var(--texto), var(--texto)) no-repeat 0 / 0 100% var(--linea-2); }
+.h-tramos .hecho i { background-size: 100% 100%; }
+.h-tramos .actual i { animation: h-avance var(--duracion) linear forwards; }
+.pausada .h-tramos .actual i { animation-play-state: paused; }
+@keyframes h-avance { to { background-size: 100% 100%; } }
+.h-contenido h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+.h-cifra { font-size: 76px; font-weight: 900; letter-spacing: -0.045em; line-height: 1.05; margin: 6px 0 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.h-contenido > * { animation: aparecer .35s var(--ease); }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Círculo que marca una zona, dibujado encima del mapa */
+.h-circulo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.h-circulo path { fill: none; stroke: #fff; stroke-linejoin: round; }
+.h-circulo .h-circulo-luz { fill: rgba(255, 255, 255, 0.05); stroke-width: 11; stroke-opacity: .22; }
+.h-circulo .h-circulo-borde { stroke-width: 2.5; }
+/* Haz de luz con el nombre del lugar, clavado en el mapa */
+.h-marca { pointer-events: none; }
+.h-marca-caja { display: flex; flex-direction: column; align-items: center; animation: aparecer .6s var(--ease); }
+.h-marca span { padding: 7px 14px; border-radius: 999px; background: #fff; color: #0a0f1c; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 24px rgba(0, 0, 0, .6); }
+.h-marca i { width: 6px; height: 130px; background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .75)); box-shadow: 0 0 14px 3px rgba(255, 255, 255, .55); transform-origin: bottom; animation: h-haz .7s var(--ease); }
+@keyframes h-haz { from { transform: scaleY(0); } to { transform: none; } }
+.h-contenido .h-nota { margin-top: 10px; font-size: 13px; color: var(--texto-2); }
+.h-contenido p { margin: 0; font-size: 15px; color: #c3cde0; }
+.h-barras { display: grid; gap: 12px; margin-top: 18px; }
+.h-barra { display: grid; grid-template-columns: 1fr auto; row-gap: 5px; font-size: 13px; color: #c3cde0; }
+.h-barra b { color: var(--texto); }
+.h-barra i { grid-column: 1 / -1; height: 5px; border-radius: 5px; }
+.h-calcular { margin-top: 18px; height: 44px; padding: 0 22px; border-radius: 999px; background: var(--airbnb); color: #fff; font-weight: 800; font-size: 14.5px; transition: transform .15s var(--ease); }
+.h-calcular:active { transform: scale(.97); }
+.h-controles { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
+.h-controles button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--texto); background: rgba(230, 237, 247, 0.08); transition: background .2s; }
+.h-controles button:hover { background: rgba(230, 237, 247, 0.16); }
+.h-controles button:disabled { opacity: .35; cursor: default; }
+.h-controles svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.h-controles .h-cerrar { width: auto; padding: 0 18px; border-radius: 999px; margin-left: auto; font-weight: 700; font-size: 13.5px; }
+.h-i-sigue, .pausada .h-i-pausa { display: none; }
+.pausada .h-i-sigue { display: block; }
 
 /* ---------- Pantallas medianas ---------- */
 @media (max-width: 1280px) {
@@ -682,7 +712,8 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
 @media (max-height: 780px) and (min-width: 821px) {
   .titulo { font-size: 40px; }
   .subtitulo { display: none; }
-  .panel { top: 142px; }
+  .panel, .historia { top: 142px; }
+  .h-cifra { font-size: 60px; }
   .cifra-valor { font-size: 30px; }
   /* Pantallas bajas: se quita lo secundario para que Explorar quepa sin scroll */
   .seccion { padding-top: 10px; }
@@ -748,8 +779,20 @@ select option { background: #0d1424; color: var(--texto); font-size: 14px; font-
   .maplibregl-ctrl-attrib a { color: var(--texto-2); }
   .tooltip { display: none !important; }
   .ficha { left: var(--margen); right: var(--margen); width: auto; top: 110px; z-index: 35; }
-  .rotulo { top: 100px; min-width: 0; width: calc(100% - 36px); }
-  .rotulo b { font-size: 28px; }
+  /* Historia: tarjeta abajo, en lugar de la hoja y la barra inferior; la atribución del mapa sigue debajo */
+  .historia { left: 10px; right: 10px; top: auto; bottom: 42px; width: auto; padding: 8px 16px 14px; border-radius: 20px; background: rgba(7, 11, 20, 0.93); }
+  .modo-historia .inferior { visibility: hidden; }
+  .modo-historia .maplibregl-ctrl-bottom-right { bottom: 4px; }
+  .h-tramos { margin-bottom: 4px; }
+  .h-contenido h2 { font-size: 17px; }
+  .h-cifra { font-size: 52px; margin: 2px 0 4px; }
+  .h-contenido p { font-size: 14px; }
+  .h-barras { gap: 8px; margin-top: 12px; }
+  .h-marca i { height: 80px; }
+  .h-marca span { font-size: 13px; padding: 5px 11px; }
+  .h-controles { margin-top: 12px; }
+  /* La ficha de un anuncio tapa la tarjeta si se abre con la historia en pausa: se ve una cada vez */
+  body:has(#ficha:not([hidden])) .historia { visibility: hidden; }
   .como-cuerpo { padding: 60px 26px 40px; }
 }
 .panel-pie-movil { display: none; }
@@ -771,6 +814,8 @@ body:has(#nl-badge-frame) .firma:not(.firma-pequena) { bottom: 72px; }
 @media (max-width: 820px) {
   body:has(#nl-badge-frame) { --peek: 206px; }
   body:has(#nl-badge-frame) .panel-pie-movil { padding-bottom: 76px; }
+  body:has(#nl-badge-frame) .historia { bottom: 104px; }
+  body:has(#nl-badge-frame).modo-historia .maplibregl-ctrl-bottom-right { bottom: 68px; }
 }
 
 /* ---------- Movimiento reducido ---------- */

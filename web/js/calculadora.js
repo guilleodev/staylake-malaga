@@ -1,4 +1,4 @@
-// Calculadora "¿Cuánto vale mi vivienda?": busca el precio que predice el modelo
+// Calculadora "Calcula una noche": busca el precio que predice el modelo
 // en la tabla precalculada predicciones.json y lo compara con anuncios reales.
 import {
   nombreDistrito, nombreTipo, eur, decimal1, mediana, colorPrecio, reducirMovimiento, escapar,

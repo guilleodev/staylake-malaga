@@ -261,7 +261,7 @@ export function crearInsignias(map, lienzo, lista, tejado) {
     pildora(x, yLogo - 5, { texto: eur(a.p), s: crece(t), alfa: Math.min(1, v * 1.6) * Math.min(1, t * 2.2) });
   }
 
-  // ---- Calculadora: "TU VIVIENDA" (precio del modelo) y los comparables más cercanos, con su precio sobre la punta.
+  // ---- Calculadora: "PRECIO ESTIMADO" (el del modelo) y los comparables más cercanos, con su precio sobre la punta.
   let etiq = null; // { tuyo: {mlon, mlat, p}, comps: [anuncios], t0 }
   let golpes = []; // rectángulos pulsables de las etiquetas dibujadas en el último fotograma
   /** Qué etiqueta de la calculadora hay bajo el punto: 'tuyo', un anuncio, o null. */
@@ -324,7 +324,7 @@ export function crearInsignias(map, lienzo, lista, tejado) {
         ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-        pildora(p.x, yPunta, { texto: eur(u.p), pequeno: 'TU VIVIENDA', color: ORO, fuente: 17, s: crece(tt), alfa: Math.min(1, tt * 2.2), dato: 'tuyo' });
+        pildora(p.x, yPunta, { texto: eur(u.p), pequeno: 'PRECIO ESTIMADO', color: ORO, fuente: 17, s: crece(tt), alfa: Math.min(1, tt * 2.2), dato: 'tuyo' });
       }
     }
     return animando;

@@ -6,6 +6,7 @@ import {
 import { crearEstilo, anadirCapas, crearPintorEdificios, expresionColorAloj, expresionColorPunta } from './mapa.js';
 import { crearInsignias } from './insignias.js';
 import { crearModelo, iniciarCalculadora } from './calculadora.js';
+import { crearHistoria } from './historia.js';
 
 const PRECIO_MAX = 1000;
 const $ = (id) => document.getElementById(id);
@@ -298,7 +299,8 @@ async function iniciar() {
   // Si hay un cálculo resaltado en el mapa y el usuario toca un filtro, el resaltado se quita:
   // si no, el mapa mezclaría los comparables atenuados con el filtro nuevo y se vería roto.
   function salirDeComparables() {
-    if (modoComparables) calculadora.limpiar();
+    if (historia.activa()) historia.terminar();
+    else if (modoComparables) calculadora.limpiar();
   }
 
   selD.addEventListener('change', () => {
@@ -597,7 +599,7 @@ async function iniciar() {
     });
     tooltip.hidden = true;
     if (volar) {
-      pararVuelo();
+      historia.pausar();
       map.flyTo({
         center: [a.mlon, a.mlat],
         zoom: Math.max(map.getZoom(), 16.4),
@@ -619,7 +621,7 @@ async function iniciar() {
     ficha.hidden = true;
   }
 
-  // Pulsar «TU VIVIENDA» lleva al resultado en el panel.
+  // Pulsar «PRECIO ESTIMADO» lleva al resultado en el panel.
   function irAlResultado() {
     activarPestana('calculadora');
     if (esMovil()) abrirHoja(true);
@@ -662,7 +664,7 @@ async function iniciar() {
     return { el, m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([c.lon, c.lat]).addTo(map) };
   });
   // Oculta los rótulos de zona fuera de su rango de zoom o si caen bajo un panel.
-  const paneles = ['panel', 'como', 'ficha'].map((id) => $(id)).concat(['.esquina', '.cabecera', '.leyenda', '.acciones'].map((s) => document.querySelector(s)));
+  const paneles = ['panel', 'como', 'ficha'].map((id) => $(id)).concat(['.esquina', '.cabecera', '.leyenda', '.acciones', '.historia'].map((s) => document.querySelector(s)));
   let zonasPendiente = null;
   function actualizarZonas() {
     zonasPendiente = null;
@@ -687,7 +689,7 @@ async function iniciar() {
   actualizarZonas();
 
   // -------------------------------------------------------------
-  // Cámara: intro, vista general, vuelo por zonas
+  // Cámara: intro, vista general, historia guiada
   // -------------------------------------------------------------
   function mover(opciones) {
     if (reducirMovimiento()) map.jumpTo(opciones);
@@ -702,77 +704,53 @@ async function iniciar() {
   }
 
   $('b-inicio').addEventListener('click', () => {
-    pararVuelo();
+    historia.terminar();
     mover({ ...VISTA_GENERAL, duration: 2400, offset: esMovil() ? [0, -80] : [0, 0] });
   });
 
-  const PARADAS = [
-    { d: 'Centro', titulo: 'Centro', zoom: 15.4, pitch: 64, bearing: -30, texto: 'El casco histórico concentra la mayoría de los anuncios.' },
-    { d: 'Este', titulo: 'Este', zoom: 14.7, pitch: 62, bearing: 35, texto: 'Malagueta, Pedregalejo y El Palo, frente al mar.' },
-    { d: 'Teatinos-Universidad', titulo: 'Teatinos', zoom: 14.6, pitch: 58, bearing: -60, texto: 'Barrio universitario y residencial, con poca oferta turística.' },
-    { d: 'Carretera de Cadiz', titulo: 'Carretera de Cádiz', zoom: 14.8, pitch: 62, bearing: 140, texto: 'Huelin y la playa de la Misericordia.' },
-    { d: 'Churriana', titulo: 'Churriana', zoom: 14.4, pitch: 58, bearing: 70, texto: 'Junto al aeropuerto, más casas y menos pisos.' },
-  ];
-  let vueloActivo = false;
-  let temporizadorVuelo = null;
-  const rotulo = $('rotulo');
-
-  function pararVuelo() {
-    if (!vueloActivo) return;
-    vueloActivo = false;
-    clearTimeout(temporizadorVuelo);
-    map.stop();
-    rotulo.hidden = true;
-    $('b-vuelo').setAttribute('aria-pressed', 'false');
-    $('b-vuelo').querySelector('span').textContent = 'Vuelo por Málaga';
-    $('b-vuelo').setAttribute('aria-label', 'Vuelo por Málaga');
+  // Historia guiada (historia.js): aquí solo se conecta con el mapa, los filtros y la calculadora.
+  const bHistoria = $('b-historia');
+  function rotularBoton(activa) {
+    bHistoria.setAttribute('aria-pressed', String(activa));
+    bHistoria.setAttribute('aria-label', activa ? 'Salir del vuelo' : 'Vuela por Málaga');
+    bHistoria.querySelector('span').textContent = activa ? 'Salir del vuelo' : 'Vuela por Málaga';
   }
-
-  function iniciarVuelo() {
-    deseleccionar();
-    vueloActivo = true;
-    $('b-vuelo').setAttribute('aria-pressed', 'true');
-    $('b-vuelo').querySelector('span').textContent = 'Detener vuelo';
-    $('b-vuelo').setAttribute('aria-label', 'Detener vuelo');
-    let k = 0;
-    const siguiente = () => {
-      if (!vueloActivo) return;
-      if (k >= PARADAS.length) {
-        pararVuelo();
-        mover({ ...VISTA_GENERAL, duration: 3000 });
-        return;
-      }
-      const parada = PARADAS[k];
-      const c = centros[parada.d];
-      const stats = mediana(filtrados.filter((a) => a.d === parada.d).map((a) => a.p));
-      const n = filtrados.filter((a) => a.d === parada.d).length;
-      rotulo.innerHTML = `<span class="mono">VUELO · ${String(k + 1).padStart(2, '0')} / ${String(PARADAS.length).padStart(2, '0')}</span>
-        <b>${escapar(parada.titulo)}</b>
-        <span class="det">${num(n)} anuncios · mediana ${stats == null ? '—' : eur(stats)} / noche</span>
-        <span class="det" style="display:block">${escapar(parada.texto)}</span>
-        <div class="barra-vuelo"><i></i></div>`;
-      rotulo.hidden = false;
-      const dur = reducirMovimiento() ? 0 : 5200;
-      const pausa = reducirMovimiento() ? 4500 : 2200;
-      const barra = rotulo.querySelector('.barra-vuelo i');
-      barra.style.transition = `width ${dur + pausa}ms linear`;
-      requestAnimationFrame(() => requestAnimationFrame(() => (barra.style.width = '100%')));
-      mover({ center: [c.lon, c.lat], zoom: parada.zoom, pitch: parada.pitch, bearing: parada.bearing, duration: dur, curve: 1.3, offset: esMovil() ? [0, -90] : [0, 30] });
-      k++;
-      if (reducirMovimiento()) temporizadorVuelo = setTimeout(siguiente, pausa);
-      else map.once('moveend', () => { if (vueloActivo) temporizadorVuelo = setTimeout(siguiente, pausa); });
-    };
-    siguiente();
-  }
-
-  $('b-vuelo').addEventListener('click', () => (vueloActivo ? pararVuelo() : iniciarVuelo()));
-  // Cualquier interacción del usuario con el mapa detiene el vuelo.
-  for (const ev of ['mousedown', 'touchstart', 'wheel']) map.getCanvas().addEventListener(ev, pararVuelo, { passive: true });
+  const historia = crearHistoria({
+    map,
+    alojs,
+    modelo,
+    resaltar(lista) {
+      if (lista) resaltarAnuncios(lista, false);
+      else quitarResaltado();
+      actualizarZonas();
+    },
+    alEmpezar() {
+      deseleccionar();
+      abrirComo(false);
+      salirDeComparables();
+      // Las cifras hablan de todos los anuncios: sin filtros que oculten una parte.
+      if (filtrados.length !== alojs.length) $('f-reset').click();
+      if (esMovil()) abrirHoja(false);
+      rotularBoton(true);
+    },
+    alTerminar() {
+      rotularBoton(false);
+      actualizarZonas();
+    },
+    alCalcular() {
+      activarPestana('calculadora');
+      if (esMovil()) abrirHoja(true);
+      $('tab-calculadora').focus();
+    },
+  });
+  bHistoria.addEventListener('click', () => (historia.activa() ? historia.terminar() : historia.empezar()));
+  // Tocar el mapa pausa la historia, para poder explorar y seguir después.
+  for (const ev of ['mousedown', 'touchstart', 'wheel']) map.getCanvas().addEventListener(ev, historia.pausar, { passive: true });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (como.classList.contains('abierto')) return abrirComo(false);
-      pararVuelo();
       if (!ficha.hidden) deseleccionar();
+      else if (historia.activa()) historia.terminar();
       else if (modoComparables) calculadora.limpiar();
     }
   });
@@ -782,12 +760,39 @@ async function iniciar() {
   // -------------------------------------------------------------
   let comparablesIds = [];
 
+  // Colorea solo una lista de anuncios (y sus edificios) y deja el resto en gris.
+  // Lo usan la calculadora y la historia guiada.
+  // ola = false: sin la animación de crecer, que rehace teselas y no da tiempo entre capítulos.
+  function resaltarAnuncios(lista, ola = true) {
+    const antes = new Set(comparablesIds);
+    comparablesIds = lista.map((a) => a.i);
+    const ahora = new Set(comparablesIds);
+    for (const id of antes) if (!ahora.has(id)) estado(id, { comp: false });
+    for (const id of ahora) if (!antes.has(id)) estado(id, { comp: true });
+    comparablesActuales = lista;
+    // Cambiar la expresión de color rehace las teselas (caro): solo la primera vez, no en cada capítulo.
+    if (!modoComparables) {
+      modoComparables = true;
+      map.setPaintProperty('aloj-puntos', 'circle-color', expresionColorAloj(true));
+      map.setPaintProperty('aloj-columnas', 'fill-extrusion-color', expresionColorAloj(true));
+      map.setPaintProperty('aloj-puntas', 'fill-extrusion-color', expresionColorPunta(true));
+      map.setPaintProperty('aloj-halo', 'circle-opacity', 0.06);
+      map.setPaintProperty('aloj-brillo', 'circle-opacity', 0.12);
+    }
+    if (ola) lanzarOla();
+    repintarEdificios(true);
+  }
+
   function limpiarComparables() {
-    for (const id of comparablesIds) estado(id, { comp: false });
-    comparablesIds = [];
     efectos.etiquetasCalc(null);
     $('aviso-calc').hidden = true;
     document.body.classList.remove('modo-calc');
+    quitarResaltado();
+  }
+
+  function quitarResaltado() {
+    for (const id of comparablesIds) estado(id, { comp: false });
+    comparablesIds = [];
     if (!modoComparables) return;
     modoComparables = false;
     map.setPaintProperty('aloj-puntos', 'circle-color', expresionColorAloj(false));
@@ -806,21 +811,11 @@ async function iniciar() {
     modelo,
     alojs,
     alCalcular({ entrada, precio, comparables, volar }) {
+      historia.terminar();
       limpiarComparables();
       // Asegura que los comparables no queden ocultos por los filtros.
       if (filtrados.length !== alojs.length) $('f-reset').click();
-      comparablesIds = comparables.map((a) => a.i);
-      for (const id of comparablesIds) estado(id, { comp: true });
-      modoComparables = true;
-      map.setPaintProperty('aloj-puntos', 'circle-color', expresionColorAloj(true));
-      map.setPaintProperty('aloj-columnas', 'fill-extrusion-color', expresionColorAloj(true));
-      map.setPaintProperty('aloj-puntas', 'fill-extrusion-color', expresionColorPunta(true));
-      map.setPaintProperty('aloj-halo', 'circle-opacity', 0.06);
-      map.setPaintProperty('aloj-brillo', 'circle-opacity', 0.12);
-      lanzarOla();
-      // Los edificios se pintan solo con los anuncios comparables.
-      comparablesActuales = comparables;
-      repintarEdificios(true);
+      resaltarAnuncios(comparables);
 
       $('ac-n').textContent = num(comparables.length);
       $('ac-donde').textContent = `en ${nombreDistrito(entrada.distrito)}`;
@@ -849,7 +844,6 @@ async function iniciar() {
       efectos.etiquetasCalc({ tuyo: { mlon: c.lon, mlat: c.lat, p: precio, i: -1 }, comps: cerca });
       if (volar) {
         if (esMovil()) abrirHoja(true, true);
-        pararVuelo();
         deseleccionar();
         const zoomObj = entrada.distrito === 'Centro' ? 15.6 : comparables.length > 30 ? 14.9 : 14.4;
         mover({ center: [c.lon, c.lat], zoom: zoomObj, pitch: 60, bearing: map.getBearing(), duration: 2800, offset: esMovil() ? [0, -140] : [140, 30] });

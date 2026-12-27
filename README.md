@@ -40,8 +40,8 @@ Los datos son la publicación de Málaga de [Inside Airbnb](https://insideairbnb
 
 La carpeta [`web/`](web/) es un escaparate para ver el resultado de forma clara y atractiva, publicado en **[staylake-malaga.netlify.app](https://staylake-malaga.netlify.app/)**. Es una web estática, sin servidor ni backend:
 
-- **Mapa 3D de Málaga** con los 8.395 alojamientos como columnas coloreadas por precio, filtros por distrito, tipo y precio, y un vuelo guiado por la ciudad.
-- **Calculadora «¿Cuánto vale mi vivienda?»**: eliges distrito, tipo, personas, dormitorios, baños y puntuación, y muestra el precio que estima el modelo frente a los anuncios reales parecidos.
+- **Mapa 3D de Málaga** con los 8.395 alojamientos como columnas coloreadas por precio, filtros por distrito, tipo y precio, y un vuelo guiado con cinco hallazgos.
+- **Calculadora «Calcula una noche»**: eliges distrito, tipo, personas, dormitorios, baños y puntuación, y muestra el precio que estima el modelo frente a los anuncios reales parecidos.
 - **«Cómo funciona»**: el esquema de la arquitectura en Databricks, con una captura real de cada pieza.
 
 Los datos salen de las tablas Gold, y los precios de la calculadora están **precalculados con el modelo `@champion`** para las 23.760 combinaciones posibles, así que no se llama al endpoint en vivo. Hecha con JavaScript, [MapLibre GL](https://maplibre.org/) y mapa base de [OpenFreeMap](https://openfreemap.org/).

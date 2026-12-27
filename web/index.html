@@ -34,6 +34,7 @@
   <link rel="modulepreload" href="js/main.js">
   <link rel="modulepreload" href="js/mapa.js">
   <link rel="modulepreload" href="js/calculadora.js">
+  <link rel="modulepreload" href="js/historia.js">
   <link rel="modulepreload" href="js/util.js">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
   <link rel="stylesheet" href="css/estilos.css">
@@ -196,7 +197,7 @@
     </button>
     <div class="pestanas" role="tablist" aria-label="Secciones del panel">
       <button role="tab" id="tab-explorar" aria-controls="sec-explorar" aria-selected="true" tabindex="0">Explorar</button>
-      <button role="tab" id="tab-calculadora" aria-controls="sec-calculadora" aria-selected="false" tabindex="-1">¿Cuánto vale mi vivienda?</button>
+      <button role="tab" id="tab-calculadora" aria-controls="sec-calculadora" aria-selected="false" tabindex="-1">Calcula una noche</button>
     </div>
 
     <div class="panel-scroll">
@@ -254,7 +255,7 @@
 
       <!-- CALCULADORA -->
       <section id="sec-calculadora" role="tabpanel" aria-labelledby="tab-calculadora" class="seccion" hidden>
-        <p class="intro-calc">Describe una vivienda y mira el precio por noche que predice <b>el modelo</b>, frente a los anuncios reales parecidos.</p>
+        <p class="intro-calc">Elige zona, personas y dormitorios, y mira <b>cuánto costaría una noche</b> frente a anuncios reales parecidos.</p>
         <form id="calc" class="calc" novalidate>
           <div class="campo">
             <label for="c-distrito" class="etiqueta">Distrito</label>
@@ -338,8 +339,8 @@
   <!-- Aviso sobre el mapa mientras hay un cálculo resaltado: explica los colores y permite salir -->
   <div id="aviso-calc" class="aviso-calc" role="status" hidden>
     <div class="ac-texto">
-      <b class="ac-titulo">Tu estimación frente al mercado real</b>
-      <span class="ac-fila"><i class="ac-punto ac-oro"></i>Tu vivienda: el precio que estima el modelo</span>
+      <b class="ac-titulo">Precio estimado frente a anuncios reales</b>
+      <span class="ac-fila"><i class="ac-punto ac-oro"></i>Precio estimado: el que calcula el modelo</span>
       <span class="ac-fila"><i class="ac-punto ac-rosa"></i><span><span id="ac-n">0</span> anuncios reales parecidos <small id="ac-donde"></small></span></span>
       <span class="ac-fila"><i class="ac-punto ac-gris"></i>El resto de anuncios, en gris</span>
       <span class="ac-ayuda">Toca una etiqueta o una columna para ver el anuncio.</span>
@@ -350,16 +351,16 @@
     </button>
   </div>
 
-  <!-- Barra inferior: vuelo y leyenda -->
+  <!-- Barra inferior: historia y leyenda -->
   <div class="inferior">
     <div class="acciones">
       <button type="button" id="b-como" class="boton-como" data-abrir-como aria-expanded="false" aria-controls="como">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6v4H4zM14 6h6v4h-6zM9 14h6v4H9zM7 10v2h10v-2M12 12v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Cómo funciona</span>
       </button>
-      <button type="button" id="b-vuelo" class="boton-vuelo" aria-pressed="false" aria-label="Vuelo por Málaga">
+      <button type="button" id="b-historia" class="boton-vuelo" aria-pressed="false" aria-label="Vuela por Málaga">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></svg>
-        <span>Vuelo por Málaga</span>
+        <span>Vuela por Málaga</span>
       </button>
       <button type="button" id="b-inicio" class="boton-icono" aria-label="Volver a la vista general">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7 M3 4v5h5"/></svg>
@@ -376,8 +377,18 @@
     </div>
   </div>
 
-  <!-- Rótulo del vuelo -->
-  <div id="rotulo" class="rotulo" aria-live="polite" hidden></div>
+  <!-- Historia guiada: ocupa el sitio del panel; la rellena js/historia.js -->
+  <section id="historia" class="historia" aria-label="Vuelo guiado por Málaga" hidden>
+    <div id="h-tramos" class="h-tramos"></div>
+    <div id="h-contenido" class="h-contenido"></div>
+    <div id="h-voz" class="solo-lector" aria-live="polite"></div>
+    <div class="h-controles">
+      <button type="button" id="h-anterior" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="h-pausa" aria-label="Pausar el vuelo"><svg class="h-i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="h-i-sigue" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+      <button type="button" id="h-siguiente" aria-label="Capítulo siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" id="h-cerrar" class="h-cerrar">Salir</button>
+    </div>
+  </section>
 
   <!-- Firma -->
   <a class="firma" href="https://guilleodev.netlify.app/" target="_blank" rel="noopener" aria-label="GuilleODEV, portfolio"><img src="assets/logo-guilleodev.png" alt="GuilleODEV" width="1062" height="238"></a>
