@@ -44,6 +44,14 @@ La carpeta [`web/`](web/) es un escaparate para ver el resultado de forma clara 
 - **Calculadora «Calcula una noche»**: eliges distrito, tipo, personas, dormitorios, baños y puntuación, y muestra el precio que estima el modelo frente a los anuncios reales parecidos.
 - **«Cómo funciona»**: el esquema de la arquitectura en Databricks, con una captura real de cada pieza.
 
+El vuelo guiado cuenta cinco hallazgos, con las cifras calculadas en la propia web a partir de los anuncios y del modelo:
+
+1. **Todo pasa en el mismo sitio:** gran parte de los anuncios está a menos de 1 km de la plaza de la Constitución.
+2. **Viviendas enteras:** la mayoría de los anuncios alquila la vivienda completa; las habitaciones son la excepción.
+3. **La Malagueta, junto al mar:** el precio mediano por noche alrededor de la playa, frente al de toda Málaga.
+4. **El dato que engaña:** Palma-Palmilla parece más cara que el Centro, pero la mayoría de sus anuncios se concentra en una sola zona, al sur del distrito.
+5. **¿Cuánto cuesta una noche en Málaga?:** el ejemplo de un piso para 4 personas en el Centro, con 2 dormitorios, calculado por el modelo.
+
 Los datos salen de las tablas Gold, y los precios de la calculadora están **precalculados con el modelo `@champion`** para las 23.760 combinaciones posibles, así que no se llama al endpoint en vivo. Hecha con JavaScript, [MapLibre GL](https://maplibre.org/) y mapa base de [OpenFreeMap](https://openfreemap.org/).
 
 > Databricks está pensado para datos masivos y aquí se usan solo unos miles de anuncios, a propósito: es un proyecto **ilustrativo y académico** para aprender la plataforma. El trabajo está en Databricks; la web solo lo enseña.
