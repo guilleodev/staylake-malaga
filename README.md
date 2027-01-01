@@ -18,6 +18,10 @@
   <img alt="Estado" src="https://img.shields.io/badge/Estado-Completado-5FD38D">
 </p>
 
+<p align="center">
+  <strong><a href="https://staylake-malaga.netlify.app/">▶ Ver la web 3D en vivo</a></strong>
+</p>
+
 ---
 
 Los datos son la publicación de Málaga de [Inside Airbnb](https://insideairbnb.com/get-the-data/) del 28/09/2026: **9.505 alojamientos** y **3,47 millones de días de calendario**. Sobre ellos se construye, en **Databricks Free Edition**, una plataforma completa: arquitectura Medallion, dashboard, automatización, un modelo de Machine Learning que estima el precio y un asistente de consulta en lenguaje natural. Sin servicios de pago, sin scraping y sin infraestructura externa.
